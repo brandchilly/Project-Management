@@ -4,12 +4,22 @@ import { ArrowLeft, Briefcase, DatabaseZap, ExternalLink, MessagesSquare, Plus, 
 import { EmptyState } from '@/components/brand';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { personName } from '@/components/cards/people';
+import { ROLE_LABELS } from '@/lib/constants';
 import { formatDateTime } from '@/lib/dates';
 import { cn } from '@/lib/cn';
-import { useProfiles } from '@/features/admin/api';
+import { useAuth } from '@/hooks/useAuth';
+import { useDepartments, useProfiles } from '@/features/admin/api';
 import { useClients } from '@/features/clients/api';
 import { CommentsPanel } from '@/features/collab/CommentsPanel';
-import { conversationTitle, isChatMissing, useChatInbox, useChatSearch, type InboxItem } from './api';
+import {
+  conversationTitle,
+  isChatMissing,
+  useChatInbox,
+  useChatSearch,
+  useStartDirectChat,
+  type InboxItem,
+} from './api';
 import { useOnline } from './presence';
 import { ConversationIcon, ConversationView } from './ConversationView';
 import { NewChatDialog } from './NewChatDialog';
@@ -137,6 +147,7 @@ export function ChatPage() {
                 )}
               </Section>
             )}
+            {!missing && <PeopleSection search={q} directs={items} activeId={id} />}
             {clientList.length > 0 && (
               <Section title="Clients">
                 {clientList.map((c) => (
@@ -265,6 +276,77 @@ function InboxRow({
         </span>
       </span>
     </Link>
+  );
+}
+
+// Every active teammate. A person with an existing direct chat links to it; anyone else gets
+// one on click (start_direct_chat returns the existing conversation, so no duplicates).
+function PeopleSection({
+  search,
+  directs,
+  activeId,
+}: {
+  search: string;
+  directs: InboxItem[];
+  activeId?: string;
+}) {
+  const { profile } = useAuth();
+  const people = useProfiles();
+  const departments = useDepartments();
+  const online = useOnline();
+  const start = useStartDirectChat();
+
+  const dmWith = new Map(
+    directs.filter((c) => c.kind === 'direct' && c.other_user_id).map((c) => [c.other_user_id as string, c])
+  );
+  const deptNames = (uid: string) =>
+    (departments.data ?? [])
+      .filter((d) => d.department_members.some((m) => m.user_id === uid))
+      .map((d) => d.name)
+      .join(', ');
+  const list = (people.data ?? [])
+    .filter((p) => p.is_active && p.id !== profile?.id)
+    .filter(
+      (p) => !search || personName(p).toLowerCase().includes(search) || p.email.toLowerCase().includes(search)
+    );
+
+  if (people.isLoading || list.length === 0) return null;
+  return (
+    <Section title="People">
+      {list.map((p) => {
+        const dm = dmWith.get(p.id);
+        const body = (
+          <>
+            <ConversationIcon c={{ kind: 'direct' }} person={p} online={online.has(p.id)} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm text-graphite-100">{personName(p)}</span>
+              <span className="block truncate text-xs text-graphite-500">
+                {deptNames(p.id) || ROLE_LABELS[p.role]}
+              </span>
+            </span>
+          </>
+        );
+        const rowClass = cn(
+          'flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-graphite-800',
+          dm && dm.id === activeId && 'bg-graphite-800'
+        );
+        return dm ? (
+          <Link key={p.id} to={`/chat/${dm.id}`} className={rowClass}>
+            {body}
+          </Link>
+        ) : (
+          <button
+            key={p.id}
+            type="button"
+            className={cn(rowClass, 'disabled:opacity-50')}
+            disabled={start.isPending}
+            onClick={() => start.mutate(p.id)}
+          >
+            {body}
+          </button>
+        );
+      })}
+    </Section>
   );
 }
 

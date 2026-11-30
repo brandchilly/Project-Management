@@ -305,7 +305,14 @@ export function TemplatesPage() {
                               </p>
                               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-graphite-400">
                                 <span className="text-gold-300">Day {task.due_day_offset}</span>
-                                <span>{task.department_id ? deptName.get(task.department_id) : 'No department'}</span>
+                                <span>
+                                  {task.department_id
+                                    ? [task.department_id, ...(task.extra_department_ids ?? [])]
+                                        .map((id) => deptName.get(id))
+                                        .filter(Boolean)
+                                        .join(' + ')
+                                    : 'No department'}
+                                </span>
                                 {task.milestone && <span className="text-graphite-500">{task.milestone}</span>}
                                 <TaskFlags task={task} />
                               </div>

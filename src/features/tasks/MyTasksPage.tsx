@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
   CalendarClock,
@@ -8,6 +9,7 @@ import {
   CircleDashed,
   Clock,
   PartyPopper,
+  Inbox,
   Plus,
   Search,
   ShieldCheck,
@@ -22,6 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/hooks/useAuth';
 import { PRIORITY_META } from '@/lib/constants';
 import { cn } from '@/lib/cn';
+import { RequestTaskDialog } from '@/features/requests/RequestTaskDialog';
+import { usePendingRequestCount } from '@/features/requests/api';
 import { TaskCard } from './TaskCard';
 import { useTaskDrawer } from './TaskDrawer';
 import { useTaskStatusActions } from './TaskActions';
@@ -138,7 +142,9 @@ export function MyTasksPage() {
   const [client, setClient] = useState(ALL);
   const [sort, setSort] = useState<Sort>('due');
   const [adding, setAdding] = useState(false);
+  const [requesting, setRequesting] = useState(false);
   const isStaff = profile?.role === 'admin' || profile?.role === 'manager';
+  const pendingRequests = usePendingRequestCount(isStaff).data ?? 0;
 
   const open = useMemo(() => (tasks.data ?? []).filter((t) => t.status !== 'done'), [tasks.data]);
   const done = useMemo(() => completed.data ?? [], [completed.data]);
@@ -203,14 +209,40 @@ export function MyTasksPage() {
               }`
         }
         actions={
-          isStaff && (
+          isStaff ? (
             <Button onClick={() => setAdding(true)}>
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New task</span>
             </Button>
+          ) : (
+            <div className="flex gap-2">
+              <Button variant="ghost" asChild>
+                <Link to="/requests">
+                  <Inbox className="h-4 w-4" />
+                  <span className="hidden sm:inline">My requests</span>
+                </Link>
+              </Button>
+              <Button onClick={() => setRequesting(true)}>
+                <Plus className="h-4 w-4" />
+                <span className="hidden sm:inline">Request a task</span>
+              </Button>
+            </div>
           )
         }
       />
+
+      {pendingRequests > 0 && (
+        <Link
+          to="/requests"
+          className="mb-4 flex items-center gap-3 rounded-xl border border-gold-500/30 bg-gold-500/5 px-4 py-3 text-sm text-gold-200 hover:border-gold-500/50"
+        >
+          <Inbox className="h-4 w-4 shrink-0" />
+          <span className="flex-1">
+            {pendingRequests} task request{pendingRequests === 1 ? '' : 's'} waiting for your decision
+          </span>
+          <span className="text-xs font-medium">Review</span>
+        </Link>
+      )}
 
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <StatTile
@@ -383,6 +415,7 @@ export function MyTasksPage() {
 
       {actions.dialogs}
       {isStaff && <CustomTaskDialog open={adding} onOpenChange={setAdding} />}
+      {!isStaff && <RequestTaskDialog open={requesting} onOpenChange={setRequesting} />}
     </div>
   );
 }

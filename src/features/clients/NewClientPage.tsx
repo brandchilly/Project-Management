@@ -90,7 +90,10 @@ export function NewClientPage() {
     const people = new Map((profiles.data ?? []).map((p) => [p.id, p]));
     const counts = new Map<string | null, number>();
     for (const s of template.data?.template_stages ?? []) {
-      for (const t of s.template_tasks) counts.set(t.department_id, (counts.get(t.department_id) ?? 0) + 1);
+      // A task with extra departments becomes one copy per department.
+      for (const t of s.template_tasks)
+        for (const id of [t.department_id, ...(t.department_id ? (t.extra_department_ids ?? []) : [])])
+          counts.set(id, (counts.get(id) ?? 0) + 1);
     }
     const rows = (departments.data ?? [])
       .filter((d) => counts.has(d.id))

@@ -17,6 +17,7 @@ import { Switch } from '@/components/ui/Switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { FormField } from '@/components/form/FormField';
 import { PersonSelect } from '@/components/form/PersonSelect';
+import { DepartmentPicker } from '@/components/form/DepartmentPicker';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
@@ -33,6 +34,7 @@ const schema = z.object({
   client_id: z.string(),
   stage_id: z.string(),
   department_id: z.string(),
+  extra_department_ids: z.array(z.string()),
   assignee_id: z.string().nullable(),
   priority: z.enum(['low', 'normal', 'high', 'urgent']),
   due_date: z.string(),
@@ -114,6 +116,7 @@ export function CustomTaskDialog({
       client_id: d.clientId ?? NONE,
       stage_id: d.defaultStageId ?? NONE,
       department_id: d.defaultDepartmentId ?? NONE,
+      extra_department_ids: [],
       assignee_id: d.defaultAssigneeId ?? (d.clientId ? deptDefault : null),
       priority: 'normal',
       due_date: '',
@@ -171,6 +174,8 @@ export function CustomTaskDialog({
 
   const create = useMutation({
     mutationFn: async (v: FormValues) => {
+      const extras =
+        v.department_id !== NONE ? v.extra_department_ids.filter((id) => id !== v.department_id) : [];
       const { error } = await supabase.rpc('create_custom_task', {
         p_title: v.title,
         p_client_id: effectiveClient,
@@ -188,6 +193,7 @@ export function CustomTaskDialog({
           .filter(Boolean),
         // Sent only when set, so the form also works before the priority update is applied.
         ...(v.priority !== 'normal' ? { p_priority: v.priority } : {}),
+        ...(extras.length > 0 ? { p_extra_department_ids: extras } : {}),
       });
       if (error) throw new Error(errorMessage(error));
     },
@@ -304,6 +310,10 @@ export function CustomTaskDialog({
                       value={field.value}
                       onValueChange={(v) => {
                         field.onChange(v);
+                        setValue(
+                          'extra_department_ids',
+                          watch('extra_department_ids').filter((id) => id !== v)
+                        );
                         // Suggest the department's default person (unless a person was preset); still editable.
                         const d = departments.data?.find((x) => x.id === v);
                         if (d?.default_user_id && !teamTask && !defaults.current.defaultAssigneeId)
@@ -355,6 +365,28 @@ export function CustomTaskDialog({
                 />
               </FormField>
             </div>
+
+            {departmentId !== NONE && (departments.data ?? []).length > 1 && (
+              <FormField
+                label="Also for"
+                htmlFor="ct-extra"
+                hint="Optional. Each department picked here gets its own copy, assigned to its default person."
+              >
+                <Controller
+                  control={control}
+                  name="extra_department_ids"
+                  render={({ field }) => (
+                    <DepartmentPicker
+                      id="ct-extra"
+                      departments={(departments.data ?? []).filter((d) => d.id !== departmentId)}
+                      value={field.value}
+                      onChange={field.onChange}
+                      markMain={false}
+                    />
+                  )}
+                />
+              </FormField>
+            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="Due date" htmlFor="ct-due">

@@ -808,6 +808,178 @@ await test('stage dates: client manager re-plans a stage; tasks follow; launch d
   await rejects(as(U.copy, () => q(`select set_stage_dates($1, $2::date, $3::date)`, [st8.id, st8.d, later])), /manager or an admin/);
 });
 
+const dseTask = (no) =>
+  one(`select tt.id, tt.department_id from template_tasks tt join template_stages s on s.id = tt.template_stage_id
+    where s.template_id = $1 and tt.task_no = $2`, [tplId, no]);
+
+await test('multi-department template task: one copy per department, shared group, own series', async () => {
+  const editor = await dept('Editor');
+  const designer = await dept('Designer');
+  const t10 = await dseTask(10);
+  const t23 = await dseTask(23);
+  const extra10 = t10.department_id === editor ? designer : editor;
+  const extra23 = t23.department_id === editor ? designer : editor;
+  const byMember = await as(U.copy, () =>
+    q(`update template_tasks set extra_department_ids = $1 where id = $2 returning id`, [[extra10], t10.id]));
+  assert.equal(byMember.length, 0, 'members cannot edit templates');
+  await as(U.admin, async () => {
+    // Duplicates and the main department are dropped.
+    await q(`update template_tasks set extra_department_ids = $1 where id = $2`, [[extra10, extra10, t10.department_id], t10.id]);
+    await q(`update template_tasks set extra_department_ids = $1 where id = $2`, [[extra23], t23.id]);
+  });
+  assert.deepEqual((await one(`select extra_department_ids from template_tasks where id = $1`, [t10.id])).extra_department_ids, [extra10]);
+
+  const today = (await one(`select next_working_day(ist_today())::text as d`)).d;
+  const c = (await as(U.admin, () => one(`select create_client_from_template('Multi Dept', $1, $2::date, $3) as id`, [tplId, today, U.mgr1]))).id;
+  assert.equal((await one(`select count(*)::int n from tasks where client_id = $1`, [c])).n, 26);
+
+  const copies = await q(`select t.id, t.department_id, t.assignee_id, t.split_group, t.title,
+      (select count(*)::int from task_checklist_items ci where ci.task_id = t.id) as items
+    from tasks t where t.client_id = $1 and t.task_no = 10 order by t.split_group = t.id desc`, [c]);
+  assert.equal(copies.length, 2);
+  assert.equal(copies[0].split_group, copies[0].id, 'first copy starts the group');
+  assert.equal(copies[1].split_group, copies[0].id);
+  assert.deepEqual(copies.map((x) => x.department_id), [t10.department_id, extra10]);
+  assert.equal(copies[1].assignee_id, extra10 === editor ? U.editor : U.am, 'extra copy goes to that department\'s default');
+  assert.ok(copies.every((x) => x.items === 4), 'both copies get the checklist');
+
+  const rec = await q(`select id, series_id, series_anchor::text a, due_date::text d from tasks where client_id = $1 and task_no = 23`, [c]);
+  assert.equal(rec.length, 2);
+  assert.ok(rec.every((x) => x.series_id === x.id && x.a === x.d), 'each copy repeats on its own series');
+
+  // The editor (only on the extra copy) can see the client.
+  if (extra10 === editor) {
+    const seen = await as(U.editor, () => q(`select id from clients where id = $1`, [c]));
+    assert.equal(seen.length, 1);
+  }
+
+  // The stage is done only when both copies are done.
+  const stage = (await one(`select client_stage_id s from tasks where id = $1`, [copies[0].id])).s;
+  await q(`update tasks set status = 'done', completed_at = now() where client_stage_id = $1 and id <> $2`, [stage, copies[1].id]);
+  assert.notEqual((await one(`select status from client_stages where id = $1`, [stage])).status, 'done');
+  await q(`update tasks set status = 'done', completed_at = now() where id = $1`, [copies[1].id]);
+  assert.equal((await one(`select status from client_stages where id = $1`, [stage])).status, 'done');
+
+  // Single-department template tasks are unchanged; copying a template keeps the extras.
+  assert.equal((await one(`select count(*)::int n from tasks where client_id = $1 and task_no = 11`, [c])).n, 1);
+  const copyTpl = (await as(U.admin, () => one(`select duplicate_template($1, 'DSE copy') as id`, [tplId]))).id;
+  const kept = await one(`select tt.extra_department_ids from template_tasks tt join template_stages s on s.id = tt.template_stage_id
+    where s.template_id = $1 and tt.task_no = 10`, [copyTpl]);
+  assert.deepEqual(kept.extra_department_ids, [extra10]);
+
+  // Deleting a department removes it from the lists.
+  const tmp = (await as(U.admin, () => one(`insert into departments (name, position) values ('Temp Dept', 99) returning id`))).id;
+  await as(U.admin, () => q(`update template_tasks set extra_department_ids = extra_department_ids || $1::uuid where id = $2`, [tmp, t10.id]));
+  await as(U.admin, () => q(`delete from departments where id = $1`, [tmp]));
+  assert.ok(!(await one(`select extra_department_ids from template_tasks where id = $1`, [t10.id])).extra_department_ids.includes(tmp));
+
+  await as(U.admin, () => q(`update template_tasks set extra_department_ids = '{}' where id = any($1)`, [[t10.id, t23.id]]));
+});
+
+await test('custom task with extra departments; assigned_by recorded and protected', async () => {
+  const designer = await dept('Designer');
+  const editor = await dept('Editor');
+  const t = await as(U.mgr1, () =>
+    one(`select * from create_custom_task('Shoot reel', $1, p_department_id => $2, p_assignee_id => $3,
+           p_checklist => array['Plan', ' '], p_extra_department_ids => array[$4::uuid, $2::uuid])`,
+      [clientA, designer, U.copy, editor]));
+  const group = await q(`select department_id, assignee_id, assigned_by, split_group,
+      (select count(*)::int from task_checklist_items ci where ci.task_id = t.id) as items
+    from tasks t where split_group = $1 order by id = $1 desc`, [t.id]);
+  assert.equal(group.length, 2);
+  assert.deepEqual(group.map((g) => [g.department_id, g.assignee_id]), [[designer, U.copy], [editor, U.editor]]);
+  assert.ok(group.every((g) => g.assigned_by === U.mgr1 && g.items === 1));
+
+  // Old-style call (no extras) still works and is not grouped.
+  const solo = await as(U.mgr1, () => one(`select * from create_custom_task('Solo', $1, p_department_id => $2)`, [clientA, designer]));
+  assert.equal(solo.split_group, null);
+
+  // Template-created tasks were assigned by the admin who added the client.
+  assert.equal((await one(`select count(*)::int n from tasks where client_id = $1 and assignee_id is not null
+    and assigned_by is distinct from $2 and not is_custom`, [clientA, U.admin])).n, 0);
+
+  // Reassigning records the manager; members cannot touch assigned_by.
+  await as(U.mgr1, () => q(`update tasks set assignee_id = $1 where id = $2`, [U.am, solo.id]));
+  assert.equal((await one(`select assigned_by from tasks where id = $1`, [solo.id])).assigned_by, U.mgr1);
+  await rejects(as(U.copy, () => q(`update tasks set assigned_by = $1 where id = $2`, [U.copy, t.id])), /edit the title/);
+  await as(U.mgr1, () => q(`update tasks set assigned_by = $1, split_group = null where id = $2`, [U.copy, t.id]));
+  const kept = await one(`select assigned_by, split_group from tasks where id = $1`, [t.id]);
+  assert.deepEqual(kept, { assigned_by: U.mgr1, split_group: t.id });
+});
+
+await test('task updates: assignee posts → assigner, client manager and own manager notified; replies reach the assignee', async () => {
+  const task = await one(`select id, assigned_by from tasks where client_id = $1 and assignee_id = $2 and not is_custom limit 1`, [clientA, U.copy]);
+  await q(`delete from notifications where type = 'task_comment'`);
+  await as(U.copy, () => q(`insert into comments (task_id, client_id, body) values ($1, $2, 'Draft is ready, need the logo')`, [task.id, clientA]));
+  let n = await q(`select user_id, title from notifications where type = 'task_comment' order by user_id`);
+  // assigned_by = admin, client manager = mgr1, copy reports to mgr1 → admin + mgr1, once each.
+  assert.deepEqual(n.map((x) => x.user_id).sort(), [U.admin, U.mgr1].sort());
+  assert.ok(n.every((x) => /posted an update/.test(x.title)));
+
+  await q(`delete from notifications where type = 'task_comment'`);
+  await as(U.copy, () => q(`insert into comments (task_id, client_id, body, mentions) values ($1, $2, '@Manish see this', $3)`, [task.id, clientA, [U.mgr1]]));
+  n = await q(`select user_id from notifications where type = 'task_comment'`);
+  assert.deepEqual(n.map((x) => x.user_id), [U.admin], 'a mentioned person gets only the mention');
+
+  await q(`delete from notifications where type = 'task_comment'`);
+  await as(U.mgr1, () => q(`insert into comments (task_id, client_id, body) values ($1, $2, 'Logo sent')`, [task.id, clientA]));
+  n = await q(`select user_id, title from notifications where type = 'task_comment'`);
+  assert.deepEqual(n.map((x) => x.user_id), [U.copy]);
+  assert.match(n[0].title, /replied on your task/);
+
+  // Client thread messages and workflow comments do not create task_comment notices.
+  await q(`delete from notifications where type = 'task_comment'`);
+  await as(U.mgr1, () => q(`insert into comments (client_id, body) values ($1, 'Thread note')`, [clientA]));
+  assert.equal((await one(`select count(*)::int n from notifications where type = 'task_comment'`)).n, 0);
+});
+
+await test('task requests: member asks, the right people decide, approval creates the task', async () => {
+  const designer = await dept('Designer');
+  const editor = await dept('Editor');
+  const copywriter = await dept('Copywriter');
+  await q(`delete from notifications where type like 'task_request%'`);
+  await rejects(as(U.outsider, () => q(`select submit_task_request('X', $1, array[$2::uuid])`, [clientA, designer])), /clients you work on/);
+  await rejects(as(U.copy, () => q(`select submit_task_request('X')`)), /client or a department/);
+
+  const reqId = (await as(U.copy, () => one(
+    `select submit_task_request('Carousel for launch', $1, array[$2::uuid, $3::uuid], 'Use the new photos',
+       array['Hook slide', '  ', 'CTA slide'], ist_today() + 3, 'high') as id`, [clientA, designer, editor]))).id;
+  const notified = await q(`select user_id from notifications where type = 'task_request'`);
+  assert.deepEqual(notified.map((x) => x.user_id).sort(), [U.admin, U.mgr1].sort());
+  const r = await one(`select pointers, department_ids, status from task_requests where id = $1`, [reqId]);
+  assert.deepEqual(r, { pointers: ['Hook slide', 'CTA slide'], department_ids: [designer, editor], status: 'pending' });
+
+  assert.equal((await as(U.outsider, () => q(`select id from task_requests`))).length, 0);
+  assert.equal((await as(U.mgr2, () => q(`select id from task_requests`))).length, 0);
+  assert.equal((await as(U.mgr1, () => q(`select id from task_requests`))).length, 1);
+  await rejects(as(U.mgr2, () => q(`select decide_task_request($1, true)`, [reqId])), /can decide/);
+  await rejects(as(U.copy, () => q(`select decide_task_request($1, true)`, [reqId])), /can decide/);
+  await rejects(as(U.copy, () => q(`update task_requests set status = 'approved' where id = $1 returning id`, [reqId]))
+    .then((rows) => { if (rows.length) throw new Error('allowed'); throw new Error('blocked'); }), /blocked|row-level/);
+
+  const taskId = (await as(U.mgr1, () => one(`select decide_task_request($1, true, 'Go ahead') as id`, [reqId]))).id;
+  const tasks = await q(`select department_id, assignee_id, priority, title,
+      (select count(*)::int from task_checklist_items ci where ci.task_id = t.id) as items
+    from tasks t where split_group = $1 order by id = $1 desc`, [taskId]);
+  assert.deepEqual(tasks.map((x) => [x.department_id, x.assignee_id, x.priority, x.items]),
+    [[designer, U.copy, 'high', 2], [editor, U.editor, 'high', 2]]);
+  assert.deepEqual(await one(`select status, task_id, decided_by from task_requests where id = $1`, [reqId]),
+    { status: 'approved', task_id: taskId, decided_by: U.mgr1 });
+  assert.ok(await one(`select 1 from notifications where user_id = $1 and type = 'task_request_decided'`, [U.copy]));
+  await rejects(as(U.admin, () => q(`select decide_task_request($1, false)`, [reqId])), /already approved/);
+
+  // Team request (no client): the member's manager decides; another manager cannot.
+  const team = (await as(U.copy, () => one(`select submit_task_request('Write brand voice doc', null, array[$1::uuid]) as id`, [copywriter]))).id;
+  await rejects(as(U.mgr2, () => q(`select decide_task_request($1, false)`, [team])), /can decide/);
+  await as(U.mgr1, () => q(`select decide_task_request($1, false, 'Not this month')`, [team]));
+  assert.deepEqual(await one(`select status, decision_note from task_requests where id = $1`, [team]),
+    { status: 'declined', decision_note: 'Not this month' });
+
+  // The requester may withdraw only a pending request.
+  const pending = (await as(U.copy, () => one(`select submit_task_request('Temp', $1) as id`, [clientA]))).id;
+  assert.equal((await as(U.copy, () => q(`delete from task_requests where id = any($1) returning id`, [[pending, reqId]]))).length, 1);
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

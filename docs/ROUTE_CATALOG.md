@@ -197,3 +197,32 @@ First run the database update in the Supabase SQL Editor; see [PLAN_2026-11-26_W
 - [ ] React with the smiley icon; click the reaction again to remove it.
 - [ ] Type 3+ letters in the Chat search: **Messages found** lists matching messages from your conversations only.
 - [ ] Admin › Settings › **Usage and storage** shows database and file meters and how long data is kept (Keep chat: 6 months). **Remove** cleans up unused chat files.
+
+## Multi-department tasks, task requests, task updates, chat people (branch feature/multi-dept-requests)
+
+Run `supabase/setup/update_after_20261127001500.sql` in the SQL Editor first.
+
+### W8. Chat: People
+- [ ] `#/chat` lists **People**: every active teammate with their department and online dot. Clicking someone opens your direct chat with them, or starts one. Clicking again reopens the same chat, with no duplicates.
+- [ ] The chat search box also filters People.
+
+### W9. More than one department
+- [ ] Admin › Templates: open a task. **Departments** are chips; pick two (the first shows **Main**). The task list shows "Content + Media".
+- [ ] Admin › Departments: the "template tasks" count includes tasks where the department is an extra.
+- [ ] Add a test client from that template. The task appears once per department, each with that department's default person. The task drawer shows **Also with: Media · Rudra** (click it to open that copy).
+- [ ] With **Blocks the stage** on, the stage finishes only when every copy is Done.
+- [ ] My Tasks › **New task**: pick a main department, then **Also for** another. Two linked tasks are created.
+- [ ] A task with one department behaves exactly as before.
+
+### W10. Task updates (Updates & chat in the task drawer)
+- [ ] The task drawer shows **Assigned by** and an **Updates & chat** section.
+- [ ] As the assignee (Member), post an update. The person who assigned it, the client's manager and your reporting manager get an Alert "… posted an update". Nobody gets two Alerts for one message, and an @mentioned person gets only the mention.
+- [ ] As the manager or admin, reply. The assignee gets "… replied on your task".
+- [ ] Editing the description as a Member still sends the "edited a task" Alert, now also to the person who assigned it.
+
+### W11. Task requests: `#/requests`
+- [ ] As a Member: My Tasks › **Request a task**. Fill in the title, client (only your clients are listed), departments, description, pointers (one per line), needed-by date and priority, then **Send request**.
+- [ ] The admins, the client's manager and the member's reporting manager get an Alert, and the **Requests** sidebar badge counts it. My Tasks shows "1 task request waiting for your decision" to them.
+- [ ] As one of them: **Review** → change anything and pick who does it → **Approve and create task**. The task opens, and the pointers are its checklist. The member gets "Task request approved".
+- [ ] **Decline** with a note: the member sees **Declined** and the note under **My requests**.
+- [ ] A Member can **Withdraw** a pending request. Another manager (not the member's, and not the client's) does not see the request.

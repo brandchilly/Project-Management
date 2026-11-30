@@ -30,6 +30,7 @@ import { useProfiles } from '@/features/admin/api';
 import { CommentsPanel } from '@/features/collab/CommentsPanel';
 import { FilesPanel } from '@/features/collab/FilesPanel';
 import { StatusBadge } from './StatusBadge';
+import { useTaskDrawer } from './TaskDrawer';
 import { TaskActionBar, useTaskStatusActions } from './TaskActions';
 import {
   bucketOf,
@@ -37,6 +38,7 @@ import {
   isTaskWorker,
   useChecklist,
   useMyDepartmentIds,
+  useSplitCopies,
   useTask,
   useUpdateTask,
   type Task,
@@ -214,6 +216,17 @@ function TaskDetailBody({ task, onClose }: { task: Task; onClose?: () => void })
               <dd className="mt-0.5 text-white">{task.department.name}</dd>
             </div>
           )}
+          {task.assigned_by && task.assignee_id && (
+            <div>
+              <dt className="text-xs text-graphite-500">Assigned by</dt>
+              <dd className="mt-0.5 text-white">
+                {(() => {
+                  const p = people.data?.find((x) => x.id === task.assigned_by);
+                  return p ? p.full_name || p.email : 'Someone';
+                })()}
+              </dd>
+            </div>
+          )}
           {task.client_wait_days > 0 && (
             <div>
               <dt className="text-xs text-graphite-500">Waited on client</dt>
@@ -221,6 +234,7 @@ function TaskDetailBody({ task, onClose }: { task: Task; onClose?: () => void })
             </div>
           )}
         </dl>
+        <AlsoWith task={task} />
       </div>
 
       <section className="border-t border-graphite-800 py-4">
@@ -305,13 +319,52 @@ function TaskDetailBody({ task, onClose }: { task: Task; onClose?: () => void })
         <FilesPanel taskId={task.id} clientId={task.client_id} departmentId={task.department_id} />
       </Section>
 
-      <Section title="Comments">
+      <Section title="Updates & chat">
+        <p className="mb-3 text-xs text-graphite-500">
+          {task.assignee_id === profile?.id
+            ? 'Post an update or a question. Your manager and the person who assigned this task are notified.'
+            : task.assignee
+              ? `${task.assignee.full_name || task.assignee.email} is notified when you post here.`
+              : 'Discussion about this task.'}
+        </p>
         <CommentsPanel taskId={task.id} clientId={task.client_id} />
       </Section>
 
       {canManage && <ManagerSettings task={task} onSave={save} />}
 
       {actions.dialogs}
+    </div>
+  );
+}
+
+// Copies of this task for the other departments it was given to.
+function AlsoWith({ task }: { task: Task }) {
+  const copies = useSplitCopies(task);
+  const drawer = useTaskDrawer();
+  if (!copies.data?.length) return null;
+  return (
+    <div className="mt-4 rounded-xl border border-graphite-800 p-3">
+      <p className="text-xs text-graphite-500">Also with</p>
+      <ul className="mt-1.5 space-y-1.5">
+        {copies.data.map((c) => (
+          <li key={c.id}>
+            <button
+              type="button"
+              className="flex w-full items-center gap-2 rounded-lg text-left text-sm hover:text-white"
+              onClick={() => drawer.openTask(c.id)}
+            >
+              <span className="min-w-0 flex-1 truncate text-graphite-200">
+                {c.department?.name ?? 'No department'}
+                <span className="text-graphite-500">
+                  {' · '}
+                  {c.assignee ? c.assignee.full_name || c.assignee.email : 'Unassigned'}
+                </span>
+              </span>
+              <StatusBadge status={c.status} />
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

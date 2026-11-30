@@ -33,6 +33,7 @@ const MyTeamPage = named(() => import('@/features/team/MyTeamPage'), 'MyTeamPage
 const NotificationsPage = named(() => import('@/features/notifications/NotificationsPage'), 'NotificationsPage');
 const ReportsPage = named(() => import('@/features/reports/ReportsPage'), 'ReportsPage');
 const ChatPage = named(() => import('@/features/chat/ChatPage'), 'ChatPage');
+const RequestsPage = named(() => import('@/features/requests/RequestsPage'), 'RequestsPage');
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -110,6 +111,7 @@ function AppRoutes() {
           <Route path="/clients/new" element={managers(<Screen><NewClientPage /></Screen>)} />
           <Route path="/clients/:id" element={<Screen><ClientDetailPage /></Screen>} />
           <Route path="/tasks/:id" element={<Screen><TaskPage /></Screen>} />
+          <Route path="/requests" element={<Screen><RequestsPage /></Screen>} />
           <Route path="/chat" element={<Screen><ChatPage /></Screen>} />
           <Route path="/chat/client/:clientId" element={<Screen><ChatPage /></Screen>} />
           <Route path="/chat/:id" element={<Screen><ChatPage /></Screen>} />

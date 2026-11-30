@@ -140,6 +140,31 @@ export function useTask(id: string | null | undefined) {
   });
 }
 
+// The other departments' copies of a multi-department task (same split_group).
+export function useSplitCopies(task: Pick<Task, 'id' | 'split_group'>) {
+  return useQuery({
+    queryKey: [...queryKeys.task(task.id), 'copies', task.split_group],
+    enabled: !!task.split_group,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('id, status, department:departments(id, name), assignee:profiles!tasks_assignee_id_fkey(id, full_name, email)')
+        .eq('split_group', task.split_group!)
+        .neq('id', task.id)
+        .order('occurrence', { ascending: false, nullsFirst: true });
+      if (error) throw error;
+      // Repeating copies share the group across occurrences: one row per department.
+      const seen = new Set<string>();
+      return data.filter((t) => {
+        const key = t.department?.id ?? t.id;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    },
+  });
+}
+
 export function useChecklist(taskId: string | undefined) {
   return useQuery({
     queryKey: [...queryKeys.task(taskId ?? ''), 'checklist'],

@@ -27,7 +27,7 @@ const settings = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key
 check('Public sign-up is disabled', settings.disable_signup === true, `disable_signup = ${settings.disable_signup}`);
 
 // 2. Anonymous visitors see no data (RLS).
-for (const table of ['profiles', 'clients', 'tasks', 'templates', 'departments', 'board_cells', 'notifications']) {
+for (const table of ['profiles', 'clients', 'tasks', 'templates', 'departments', 'board_cells', 'notifications', 'task_requests']) {
   const { data, error } = await sb.from(table).select('*').limit(1);
   check(`Anonymous read of ${table} returns nothing`, !error ? data.length === 0 : true, error ? `error: ${error.message}` : `rows: ${data.length}`);
 }
@@ -39,6 +39,9 @@ for (const [fn, args] of [
   ['create_client_from_template', { p_name: 'x', p_template_id: '00000000-0000-0000-0000-000000000000', p_onboarding_date: '2026-01-01' }],
   ['set_task_status', { p_task_id: '00000000-0000-0000-0000-000000000000', p_status: 'done' }],
   ['reveal_client_credential', { p_credential_id: '00000000-0000-0000-0000-000000000000' }],
+  ['create_custom_task', { p_title: 'x', p_extra_department_ids: [] }],
+  ['submit_task_request', { p_title: 'x' }],
+  ['decide_task_request', { p_request_id: '00000000-0000-0000-0000-000000000000', p_approve: false }],
 ]) {
   const { error } = await sb.rpc(fn, args);
   const missing = error && /Could not find the function/i.test(error.message);

@@ -916,6 +916,92 @@ export type Database = {
           },
         ];
       };
+      task_requests: {
+        Row: {
+          id: string;
+          requested_by: string;
+          title: string;
+          description: string | null;
+          pointers: string[];
+          client_id: string | null;
+          department_ids: string[];
+          due_date: string | null;
+          priority: Database['public']['Enums']['task_priority'];
+          status: string;
+          decided_by: string | null;
+          decided_at: string | null;
+          decision_note: string | null;
+          task_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          requested_by?: string;
+          title: string;
+          description?: string | null;
+          pointers?: string[];
+          client_id?: string | null;
+          department_ids?: string[];
+          due_date?: string | null;
+          priority?: Database['public']['Enums']['task_priority'];
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          task_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          requested_by?: string;
+          title?: string;
+          description?: string | null;
+          pointers?: string[];
+          client_id?: string | null;
+          department_ids?: string[];
+          due_date?: string | null;
+          priority?: Database['public']['Enums']['task_priority'];
+          status?: string;
+          decided_by?: string | null;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          task_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'task_requests_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'task_requests_decided_by_fkey';
+            columns: ['decided_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'task_requests_requested_by_fkey';
+            columns: ['requested_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'task_requests_task_id_fkey';
+            columns: ['task_id'];
+            isOneToOne: false;
+            referencedRelation: 'tasks';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       tasks: {
         Row: {
           id: string;
@@ -952,6 +1038,8 @@ export type Database = {
           created_at: string;
           updated_at: string;
           priority: Database['public']['Enums']['task_priority'];
+          split_group: string | null;
+          assigned_by: string | null;
         };
         Insert: {
           id?: string;
@@ -988,6 +1076,8 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           priority?: Database['public']['Enums']['task_priority'];
+          split_group?: string | null;
+          assigned_by?: string | null;
         };
         Update: {
           id?: string;
@@ -1024,8 +1114,17 @@ export type Database = {
           created_at?: string;
           updated_at?: string;
           priority?: Database['public']['Enums']['task_priority'];
+          split_group?: string | null;
+          assigned_by?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: 'tasks_assigned_by_fkey';
+            columns: ['assigned_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
           {
             foreignKeyName: 'tasks_assignee_id_fkey';
             columns: ['assignee_id'];
@@ -1126,6 +1225,7 @@ export type Database = {
           recurrence: Database['public']['Enums']['recurrence_kind'] | null;
           checklist: string[];
           created_at: string;
+          extra_department_ids: string[];
         };
         Insert: {
           id?: string;
@@ -1144,6 +1244,7 @@ export type Database = {
           recurrence?: Database['public']['Enums']['recurrence_kind'] | null;
           checklist?: string[];
           created_at?: string;
+          extra_department_ids?: string[];
         };
         Update: {
           id?: string;
@@ -1162,6 +1263,7 @@ export type Database = {
           recurrence?: Database['public']['Enums']['recurrence_kind'] | null;
           checklist?: string[];
           created_at?: string;
+          extra_department_ids?: string[];
         };
         Relationships: [
           {
@@ -1305,6 +1407,7 @@ export type Database = {
           p_blocks_stage?: boolean;
           p_checklist?: string[];
           p_priority?: Database['public']['Enums']['task_priority'];
+          p_extra_department_ids?: string[];
         };
         Returns: Database['public']['Tables']['tasks']['Row'];
       };
@@ -1312,6 +1415,24 @@ export type Database = {
         Args: {
           p_title: string;
           p_user_ids: string[];
+        };
+        Returns: string;
+      };
+      decide_task_request: {
+        Args: {
+          p_request_id: string;
+          p_approve: boolean;
+          p_note?: string;
+          p_title?: string;
+          p_description?: string;
+          p_client_id?: string;
+          p_client_stage_id?: string;
+          p_department_ids?: string[];
+          p_assignee_id?: string;
+          p_due_date?: string;
+          p_priority?: Database['public']['Enums']['task_priority'];
+          p_checklist?: string[];
+          p_needs_review?: boolean;
         };
         Returns: string;
       };
@@ -1439,6 +1560,18 @@ export type Database = {
       start_direct_chat: {
         Args: {
           p_user_id: string;
+        };
+        Returns: string;
+      };
+      submit_task_request: {
+        Args: {
+          p_title: string;
+          p_client_id?: string;
+          p_department_ids?: string[];
+          p_description?: string;
+          p_pointers?: string[];
+          p_due_date?: string;
+          p_priority?: Database['public']['Enums']['task_priority'];
         };
         Returns: string;
       };

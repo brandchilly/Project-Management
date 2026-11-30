@@ -27,10 +27,12 @@ function useTemplateUsage() {
   return useQuery({
     queryKey: [...queryKeys.templates, 'department-usage'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('template_tasks').select('department_id');
+      const { data, error } = await supabase.from('template_tasks').select('department_id, extra_department_ids');
       if (error) throw error;
       const counts = new Map<string, number>();
-      for (const t of data) if (t.department_id) counts.set(t.department_id, (counts.get(t.department_id) ?? 0) + 1);
+      for (const t of data)
+        for (const id of [t.department_id, ...(t.extra_department_ids ?? [])])
+          if (id) counts.set(id, (counts.get(id) ?? 0) + 1);
       return counts;
     },
   });

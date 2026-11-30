@@ -12,10 +12,18 @@ interface SidebarProps {
   userName: string;
   unreadCount?: number;
   chatUnread?: number;
+  requestsPending?: number;
   onSignOut: () => void;
 }
 
-export function Sidebar({ role, userName, unreadCount = 0, chatUnread = 0, onSignOut }: SidebarProps) {
+export function Sidebar({
+  role,
+  userName,
+  unreadCount = 0,
+  chatUnread = 0,
+  requestsPending = 0,
+  onSignOut,
+}: SidebarProps) {
   const location = useLocation();
   const items = navItemsForRole(role);
 
@@ -30,7 +38,14 @@ export function Sidebar({ role, userName, unreadCount = 0, chatUnread = 0, onSig
           const isActive =
             location.pathname === item.to ||
             (item.to !== '/my-tasks' && location.pathname.startsWith(item.match ?? item.to));
-          const badge = item.to === '/notifications' ? unreadCount : item.to === '/chat' ? chatUnread : 0;
+          const badge =
+            item.to === '/notifications'
+              ? unreadCount
+              : item.to === '/chat'
+                ? chatUnread
+                : item.to === '/requests'
+                  ? requestsPending
+                  : 0;
           return (
             <NavLink
               key={item.to}

@@ -9,17 +9,16 @@ import { Input, Textarea } from '@/components/ui/Input';
 import { Switch } from '@/components/ui/Switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { FormField } from '@/components/form/FormField';
+import { DepartmentPicker } from '@/components/form/DepartmentPicker';
 import type { Department } from '@/features/admin/api';
 import type { TemplateTask } from './api';
-
-const NONE = '__none__';
 
 const schema = z
   .object({
     title: z.string().trim().min(1, 'Title is required'),
     milestone: z.string().trim(),
     description: z.string().trim(),
-    department_id: z.string(),
+    department_ids: z.array(z.string()),
     due_day_offset: z.coerce.number().int('Whole days only').min(0, 'Day 0 or later'),
     needs_review: z.boolean(),
     client_dependent: z.boolean(),
@@ -74,7 +73,7 @@ export function TemplateTaskSheet({
       title: t?.title ?? '',
       milestone: t?.milestone ?? '',
       description: t?.description ?? '',
-      department_id: t?.department_id ?? NONE,
+      department_ids: t?.department_id ? [t.department_id, ...(t.extra_department_ids ?? [])] : [],
       due_day_offset: t?.due_day_offset ?? 0,
       needs_review: t?.needs_review ?? false,
       client_dependent: t?.client_dependent ?? false,
@@ -92,7 +91,8 @@ export function TemplateTaskSheet({
       title: v.title,
       milestone: v.milestone || null,
       description: v.description || null,
-      department_id: v.department_id === NONE ? null : v.department_id,
+      department_id: v.department_ids[0] ?? null,
+      extra_department_ids: v.department_ids.slice(1),
       due_day_offset: v.due_day_offset,
       needs_review: v.needs_review,
       client_dependent: v.client_dependent,
@@ -150,24 +150,16 @@ export function TemplateTaskSheet({
                 <Input id="tt-due" type="number" inputMode="numeric" min={0} {...register('due_day_offset')} />
               </FormField>
             </div>
-            <FormField label="Department" htmlFor="tt-dept" hint="Its default person gets this task for new clients.">
+            <FormField
+              label="Departments"
+              htmlFor="tt-dept"
+              hint="Each department's default person gets their own copy of this task for new clients. None picked: the task starts unassigned."
+            >
               <Controller
                 control={control}
-                name="department_id"
+                name="department_ids"
                 render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="tt-dept">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NONE}>No department (unassigned)</SelectItem>
-                      {departments.map((d) => (
-                        <SelectItem key={d.id} value={d.id}>
-                          {d.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <DepartmentPicker id="tt-dept" departments={departments} value={field.value} onChange={field.onChange} />
                 )}
               />
             </FormField>

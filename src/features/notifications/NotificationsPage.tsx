@@ -6,6 +6,8 @@ import {
   Bell,
   CalendarClock,
   CheckCheck,
+  Inbox,
+  MessageCircle,
   MessageSquareWarning,
   MessagesSquare,
   Pencil,
@@ -35,6 +37,9 @@ const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
   review_approved: { icon: CheckCheck, tone: 'text-success-400' },
   changes_requested: { icon: MessageSquareWarning, tone: 'text-warning-400' },
   member_edit: { icon: Pencil, tone: 'text-graphite-300' },
+  task_comment: { icon: MessageCircle, tone: 'text-gold-400' },
+  task_request: { icon: Inbox, tone: 'text-gold-400' },
+  task_request_decided: { icon: CheckCheck, tone: 'text-success-400' },
   schedule_shifted: { icon: TrendingDown, tone: 'text-crimson-400' },
 };
 

@@ -19,5 +19,6 @@ export const queryKeys = {
   appSettings: ['app-settings'] as const,
   credentials: (clientId: string) => ['credentials', clientId] as const,
   chat: ['chat'] as const,
+  taskRequests: ['task-requests'] as const,
   chatMessages: (conversationId: string) => ['chat', 'messages', conversationId] as const,
 };

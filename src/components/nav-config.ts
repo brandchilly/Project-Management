@@ -8,6 +8,7 @@ import {
   UsersRound,
   CircleUser,
   MessagesSquare,
+  Inbox,
 } from 'lucide-react';
 import type { NavItem, UserRole } from '@/lib/constants';
 
@@ -40,6 +41,12 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Chat',
     to: '/chat',
     icon: MessagesSquare,
+    roles: ['admin', 'manager', 'member'],
+  },
+  {
+    label: 'Requests',
+    to: '/requests',
+    icon: Inbox,
     roles: ['admin', 'manager', 'member'],
   },
   {
