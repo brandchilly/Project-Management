@@ -1,4 +1,4 @@
-import { format, differenceInCalendarDays, parseISO } from 'date-fns';
+import { format, differenceInCalendarDays, isValid, parseISO } from 'date-fns';
 import { TZDate } from '@date-fns/tz';
 
 export const IST_TZ = 'Asia/Kolkata';
@@ -19,14 +19,17 @@ function toDate(date: Date | string): Date {
   return typeof date === 'string' ? parseISO(date) : date;
 }
 
-// DD-MM-YY, as in the team's sheet.
+// DD-MM-YY, as in the team's sheet. A date Postgres stores but date-fns can't read (a 5-digit
+// year typed into a date field, "20261-12-20") is shown as stored instead of crashing the screen.
 export function formatDate(date: Date | string, pattern = 'dd-MM-yy'): string {
-  return format(toDate(date), pattern);
+  const d = toDate(date);
+  return isValid(d) ? format(d, pattern) : String(date);
 }
 
 // Timestamps (created_at etc.) shown in IST.
 export function formatDateTime(timestamp: string, pattern = 'dd-MM-yy, h:mm a'): string {
-  return format(new TZDate(new Date(timestamp).getTime(), IST_TZ), pattern);
+  const ms = new Date(timestamp).getTime();
+  return Number.isNaN(ms) ? String(timestamp) : format(new TZDate(ms, IST_TZ), pattern);
 }
 
 export function daysFromToday(date: Date | string): number {
