@@ -39,8 +39,10 @@ function useAllTasks(f: Filters) {
       let q = supabase.from('tasks').select(TASK_SELECT);
       if (f.status === 'open') q = q.not('status', 'in', CLOSED_FILTER);
       else if (f.status !== 'all') q = q.eq('status', f.status);
+      // Everyone = tasks someone has; unassigned ones only under the Unassigned filter.
       if (f.person === NONE) q = q.is('assignee_id', null);
-      else if (f.person !== ALL) q = q.eq('assignee_id', f.person);
+      else if (f.person === ALL) q = q.not('assignee_id', 'is', null);
+      else q = q.eq('assignee_id', f.person);
       if (f.client === NONE) q = q.is('client_id', null);
       else if (f.client !== ALL) q = q.eq('client_id', f.client);
       if (f.department !== ALL) q = q.eq('department_id', f.department);

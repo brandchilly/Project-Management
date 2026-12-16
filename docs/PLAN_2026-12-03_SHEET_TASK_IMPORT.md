@@ -27,7 +27,7 @@ Client names and task data never go into this public repo. The export and the im
 | Q4 | You create Rohit's account before the import; the pre-check confirms it. Ratna gets no account: her rows come in unassigned and flagged. |
 | Q5 | Older tabs' "Type of work" is stored as the task's milestone label. |
 | Q6 | The summary tab's Ads Launch dates update the PMS, the same way as the stage calendar icon. |
-| Q7 | Bulls Edge is left out for now. Its tab is not imported. |
+| Q7 | One client tab with no Day 0 is left out for now. |
 | Q8 | **The sheet is the source of truth** until cutover. The import writes the sheet's values. The pre-check still lists any task changed in the PMS since 27-11, so you can see what will be overwritten before it happens. |
 
 ---
@@ -113,11 +113,11 @@ with these columns:
 Rules I apply. Nothing is guessed, and every judgement call is flagged:
 
 - **Client:** tab name → PMS client, through an explicit name list I show you first
-  (e.g. "Achlaa" → "Achla - Mindset Coach").
+  (e.g. a shortened tab name → the full PMS client name).
 - **Newer tabs (7):** S.No 1–24 maps to the template task with the same number **only if the
   titles also match**. One tab inserts "Access Request – Google" as no. 21, so its later numbers
   shift and the title decides. Any number/title mismatch is flagged.
-- **Older tabs (5 imported; Bulls Edge left out):**
+- **Older tabs (5 imported; one left out):**
   - A row updates a template task only when the titles clearly name the same task. Examples:
     "Client Onboarding Sheet Creation"; "Pixel setup" is not a template task.
   - Rows that combine several template tasks (e.g. "Landing Page, VSL – Content, Ads Script.") are

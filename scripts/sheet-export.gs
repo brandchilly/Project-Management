@@ -8,7 +8,7 @@
 //   4. Save, pick exportForPms in the toolbar and Run (allow access when asked).
 // It writes one CSV to your Drive's top folder and logs its name. Download it, save it as
 // supabase/setup/sheet_export.csv (git-ignored) and don't paste it into chat.
-const SHEET_ID = '1_0semoQPSvGJJ0wqyy8navjC4hGIc-lczjX33q16Yjo';
+const SHEET_ID = '';
 //
 // One line per non-empty cell of every tab, hidden rows and columns included:
 //   tab, row, col     where the cell is (row 1 = the first row of the tab)

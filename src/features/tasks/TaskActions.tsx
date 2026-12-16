@@ -162,7 +162,13 @@ function CloseTaskDialog({
           <Textarea id="close-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
         </FormField>
         <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={onClose}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setNote('');
+              onClose();
+            }}
+          >
             Back
           </Button>
           <Button

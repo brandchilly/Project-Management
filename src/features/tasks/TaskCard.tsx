@@ -9,7 +9,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
-import { isClosed } from '@/lib/constants';
+import { STATUS_META, isClosed } from '@/lib/constants';
 import { formatDate, formatDateTime, formatRelative, formatWaiting } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { StatusBadge } from './StatusBadge';
@@ -44,8 +44,8 @@ export function TaskCard({ task, canManage, isWorker, actions, onOpen, reviewMod
 
   const due = isClosed(task.status)
     ? task.completed_at
-      ? `Done ${formatDateTime(task.completed_at, 'dd-MM-yy')}`
-      : 'Done'
+      ? `${STATUS_META[task.status].label} ${formatDateTime(task.completed_at, 'dd-MM-yy')}`
+      : STATUS_META[task.status].label
     : task.status === 'waiting_on_client'
       ? formatWaiting(task.waiting_since)
       : task.due_date
