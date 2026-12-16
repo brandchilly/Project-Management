@@ -215,13 +215,14 @@ export function useSetTaskStatus() {
         p_task_id: task.id,
         p_status: status,
         p_note: note || undefined,
-        p_submission_url: link || undefined,
+        // '' clears the saved link; undefined leaves it as it is.
+        p_submission_url: link,
       });
       if (error) throw new Error(errorMessage(error));
     },
     onMutate: async ({ task, status, link }) => {
       await qc.cancelQueries({ queryKey: queryKeys.tasks });
-      return patchCaches(qc, task.id, { status, ...(link ? { submission_url: link } : {}) });
+      return patchCaches(qc, task.id, { status, ...(link !== undefined ? { submission_url: link || null } : {}) });
     },
     onError: (_e, _v, snapshots) => {
       for (const [key, value] of snapshots ?? []) qc.setQueryData(key, value);

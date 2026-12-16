@@ -194,23 +194,22 @@ function SendForReviewDialog({
   onClose: () => void;
   onSend: (link: string, note: string) => void;
 }) {
-  const [link, setLink] = useState('');
+  // null = not edited yet, so the saved link shows; '' = the person cleared it.
+  const [link, setLink] = useState<string | null>(null);
   const [note, setNote] = useState('');
-  const existing = task?.submission_url ?? '';
-  const value = link || existing;
-  const valid = /^https?:\/\/\S+$/i.test(value);
+  const value = link ?? task?.submission_url ?? '';
+  const valid = /^https?:\/\/\S+$/i.test(value.trim());
+  const reset = () => {
+    setLink(null);
+    setNote('');
+  };
+  const close = () => {
+    reset();
+    onClose();
+  };
 
   return (
-    <Dialog
-      open={!!task}
-      onOpenChange={(o) => {
-        if (!o) {
-          setLink('');
-          setNote('');
-          onClose();
-        }
-      }}
-    >
+    <Dialog open={!!task} onOpenChange={(o) => !o && close()}>
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Send for review</DialogTitle>
@@ -221,7 +220,7 @@ function SendForReviewDialog({
             label="Link to the work"
             htmlFor="review-link"
             hint="Google Doc, Drive, Figma, page URL… Or attach a file in the task first and leave this empty."
-            error={value && !valid ? 'Start the link with https://' : undefined}
+            error={value.trim() && !valid ? 'Start the link with https://' : undefined}
           >
             <div className="relative">
               <Link2 className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-graphite-500" />
@@ -239,10 +238,16 @@ function SendForReviewDialog({
             <Textarea id="review-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} />
           </FormField>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="ghost" onClick={onClose}>
+            <Button variant="ghost" onClick={close}>
               Cancel
             </Button>
-            <Button disabled={!!value && !valid} onClick={() => onSend(valid ? value.trim() : '', note.trim())}>
+            <Button
+              disabled={!!value.trim() && !valid}
+              onClick={() => {
+                onSend(valid ? value.trim() : '', note.trim());
+                reset();
+              }}
+            >
               <Send className="h-4 w-4" />
               Send for Review
             </Button>
