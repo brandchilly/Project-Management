@@ -84,6 +84,9 @@ export const isClosed = (status: TaskStatus) => (CLOSED_STATUSES as readonly Tas
 // PostgREST filter value for .in() / .not('status', 'in', …).
 export const CLOSED_FILTER = `(${CLOSED_STATUSES.join(',')})`;
 
+// Fresh start: Alerts and Requests show nothing older than this (mirrors private.go_live_date()).
+export const GO_LIVE_AT = '2026-12-16T00:00:00+05:30';
+
 export const STAGE_STATUS_META: Record<
   StageStatus,
   { label: string; color: string; bg: string }

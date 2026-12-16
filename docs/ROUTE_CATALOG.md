@@ -247,3 +247,13 @@ Run `supabase/setup/update_after_20261127001600.sql` in the SQL Editor first.
 - [ ] The filters work together: status (Open, All, or one status), person (including **Unassigned**), client (including **Team tasks**), department, and due date (Overdue, Due today, Next 7 days, No due date). The search box matches the title, description, client, person and department.
 - [ ] **List / By person / By client** groups the same tasks, with a count per group; "Unassigned" and "Team tasks" come last.
 - [ ] Change a task's status in the drawer, and the list updates.
+
+## Fresh start (go-live 16-12-2026)
+
+Run `supabase/setup/update_after_20261204001700.sql` in the SQL Editor first.
+
+### W14. Old data hidden
+- [ ] **Alerts** and the bell badge show only alerts from 16-12-2026 on. **Requests** and its badge show only requests from that date on.
+- [ ] Old tasks (created before 16-12 and unassigned) don't count in the daily overdue summary or in Reports' waiting-on-client. Assign one and it counts again.
+- [ ] Reports: Done/Skipped (30d) and the stage "finished / actual days" figures count only from 16-12 on. Client counts and launches are unchanged.
+- [ ] Clients, their stages and old tasks themselves are untouched (All Tasks › Unassigned still lists the old tasks).

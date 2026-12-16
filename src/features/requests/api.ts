@@ -3,7 +3,7 @@ import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/useAuth';
 import type { Tables } from '@/types/database';
-import type { TaskPriority } from '@/lib/constants';
+import { GO_LIVE_AT, type TaskPriority } from '@/lib/constants';
 import { invalidateTaskViews } from '@/features/tasks/api';
 
 export type TaskRequest = Tables<'task_requests'> & {
@@ -25,6 +25,7 @@ export function useTaskRequests() {
       const { data, error } = await supabase
         .from('task_requests')
         .select('*, client:clients(id, name)')
+        .gte('created_at', GO_LIVE_AT)
         .order('created_at', { ascending: false })
         .limit(200);
       if (error) throw error;
@@ -46,6 +47,7 @@ export function usePendingRequestCount(enabled: boolean) {
         .from('task_requests')
         .select('id', { count: 'exact', head: true })
         .eq('status', 'pending')
+        .gte('created_at', GO_LIVE_AT)
         .neq('requested_by', profile!.id);
       if (error) return 0;
       return count ?? 0;

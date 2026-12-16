@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/useAuth';
+import { GO_LIVE_AT } from '@/lib/constants';
 
 export function useUnreadCount() {
   const { profile } = useAuth();
@@ -14,6 +15,7 @@ export function useUnreadCount() {
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', profile!.id)
+        .gte('created_at', GO_LIVE_AT)
         .is('read_at', null);
       if (error) throw error;
       return count ?? 0;
@@ -31,6 +33,7 @@ export function useNotifications() {
         .from('notifications')
         .select('*')
         .eq('user_id', profile!.id)
+        .gte('created_at', GO_LIVE_AT)
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;

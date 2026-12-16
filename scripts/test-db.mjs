@@ -1023,6 +1023,31 @@ await test('skipped/cancelled: managers only; closed like Done for stages, overd
   assert.deepEqual(reopened, { status: 'in_progress', completed_at: null });
 });
 
+await test('fresh start: old unassigned tasks stay out of the overdue summary and reports until assigned', async () => {
+  const c = (await as(U.admin, () => one(`select create_client_from_template('Old Client', $1, ist_today() - 60, $2) as id`, [tplId, U.mgr1]))).id;
+  const old = await one(`select id from tasks where client_id = $1 and task_no = 11`, [c]);
+  // Created before go-live, unassigned, overdue and waiting on the client: old data.
+  await q(`update tasks set assignee_id = null, created_at = '2026-11-27', due_date = ist_today() - 3, status = 'waiting_on_client',
+           waiting_since = now() - interval '2 days', client_wait_days = 4 where id = $1`, [old.id]);
+  const summaryFor = async (uid) =>
+    (await one(`select coalesce((select (payload->>'count')::int from notifications where user_id = $1 and type = 'overdue_summary'
+                order by created_at desc limit 1), 0) n`, [uid])).n;
+  const waitingFor = async () => (await as(U.admin, () => one(`select get_reports() r`))).r.waiting.find((w) => w.id === c);
+
+  assert.equal(await waitingFor(), undefined, 'old unassigned waiting time is not reported');
+  await q(`update tasks set status = 'in_progress', waiting_since = null where id = $1`, [old.id]);
+  await q(`delete from notifications where type = 'overdue_summary'`);
+  await q(`select private.generate_manager_overdue_summary()`);
+  const before = await summaryFor(U.mgr1);
+
+  // Assigning it makes it live work again.
+  await q(`update tasks set assignee_id = $2 where id = $1`, [old.id, U.am]);
+  await q(`delete from notifications where type = 'overdue_summary'`);
+  await q(`select private.generate_manager_overdue_summary()`);
+  assert.equal(await summaryFor(U.mgr1), before + 1, 'the assigned old task now counts as overdue');
+  assert.ok(await waitingFor(), 'its client wait days now count');
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');
