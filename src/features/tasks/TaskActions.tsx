@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Check, CheckCheck, Clock, Link2, MessageSquareWarning, Play, RotateCcw, Send, Undo2 } from 'lucide-react';
+import { Ban, Check, CheckCheck, Clock, Link2, MessageSquareWarning, Play, RotateCcw, Send, SkipForward, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/Dialog';
 import { FormField } from '@/components/form/FormField';
 import { useToast } from '@/components/ui/Toast';
-import type { TaskStatus } from '@/lib/constants';
+import { isClosed, type TaskStatus } from '@/lib/constants';
 import { useReviewDecision, useSetTaskStatus, type Task } from './api';
 
 interface Ctx {
@@ -36,6 +36,7 @@ export function useTaskStatusActions() {
   const decide = useReviewDecision();
   const [reviewFor, setReviewFor] = useState<Task | null>(null);
   const [changesFor, setChangesFor] = useState<Task | null>(null);
+  const [closeFor, setCloseFor] = useState<{ task: Task; to: 'skipped' | 'cancelled' } | null>(null);
 
   const change = (task: Task, to: TaskStatus, opts: { note?: string; link?: string; silent?: boolean } = {}) => {
     const from = task.status;
@@ -45,7 +46,17 @@ export function useTaskStatusActions() {
         onSuccess: () => {
           if (opts.silent) return;
           const title =
-            to === 'done' ? 'Done' : to === 'in_review' ? 'Sent for review' : to === 'waiting_on_client' ? 'Waiting on client' : 'Updated';
+            to === 'done'
+              ? 'Done'
+              : to === 'in_review'
+                ? 'Sent for review'
+                : to === 'waiting_on_client'
+                  ? 'Waiting on client'
+                  : to === 'skipped'
+                    ? 'Skipped'
+                    : to === 'cancelled'
+                      ? 'Cancelled'
+                      : 'Updated';
           toast({
             type: 'success',
             title,
@@ -80,6 +91,14 @@ export function useTaskStatusActions() {
           setReviewFor(null);
         }}
       />
+      <CloseTaskDialog
+        target={closeFor}
+        onClose={() => setCloseFor(null)}
+        onConfirm={(note) => {
+          change(closeFor!.task, closeFor!.to, { note });
+          setCloseFor(null);
+        }}
+      />
       <RequestChangesDialog
         task={changesFor}
         onClose={() => setChangesFor(null)}
@@ -103,9 +122,61 @@ export function useTaskStatusActions() {
     approve,
     sendForReview: setReviewFor,
     requestChanges: setChangesFor,
+    close: (task: Task, to: 'skipped' | 'cancelled') => setCloseFor({ task, to }),
     dialogs,
     pending: setStatus.isPending || decide.isPending,
   };
+}
+
+// Skip or cancel with an optional reason (saved as a comment on the task).
+function CloseTaskDialog({
+  target,
+  onClose,
+  onConfirm,
+}: {
+  target: { task: Task; to: 'skipped' | 'cancelled' } | null;
+  onClose: () => void;
+  onConfirm: (note: string) => void;
+}) {
+  const [note, setNote] = useState('');
+  const label = target?.to === 'cancelled' ? 'Cancel' : 'Skip';
+  return (
+    <Dialog
+      open={!!target}
+      onOpenChange={(o) => {
+        if (!o) {
+          setNote('');
+          onClose();
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{label} this task?</DialogTitle>
+          <DialogDescription>
+            {target?.task.title}. It counts as finished: it won't hold up the stage or show as overdue. A manager can
+            reopen it later.
+          </DialogDescription>
+        </DialogHeader>
+        <FormField label="Reason" htmlFor="close-note" hint="Optional. Added to the task's updates.">
+          <Textarea id="close-note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+        </FormField>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>
+            Back
+          </Button>
+          <Button
+            onClick={() => {
+              onConfirm(note.trim());
+              setNote('');
+            }}
+          >
+            {label} task
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 function SendForReviewDialog({
@@ -313,6 +384,27 @@ export function TaskActionBar({
       <Button key="replied" onClick={() => actions.change(task, 'in_progress')} disabled={actions.pending}>
         <Play className="h-4 w-4" />
         Client replied
+      </Button>
+    );
+  }
+  // Managers can skip or cancel open work, and reopen it again.
+  if (canManage && !isClosed(s)) {
+    buttons.push(
+      <Button key="skip" variant="ghost" onClick={() => actions.close(task, 'skipped')} disabled={actions.pending}>
+        <SkipForward className="h-4 w-4" />
+        Skip
+      </Button>,
+      <Button key="cancel" variant="ghost" onClick={() => actions.close(task, 'cancelled')} disabled={actions.pending}>
+        <Ban className="h-4 w-4" />
+        Cancel task
+      </Button>
+    );
+  }
+  if ((s === 'skipped' || s === 'cancelled') && canManage) {
+    buttons.push(
+      <Button key="reopen-closed" variant="outline" onClick={() => actions.change(task, 'in_progress')} disabled={actions.pending}>
+        <RotateCcw className="h-4 w-4" />
+        Reopen
       </Button>
     );
   }

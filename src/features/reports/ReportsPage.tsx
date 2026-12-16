@@ -28,6 +28,8 @@ interface Reports {
     in_review: number;
     waiting: number;
     done_30d: number;
+    // Missing until the database update adds it.
+    skipped_30d?: number;
   }[];
   waiting: { id: string; name: string; days: number; waiting_now: number }[];
 }
@@ -171,7 +173,7 @@ export function ReportsPage() {
               <thead>
                 <tr className="text-left text-xs text-graphite-500">
                   <th className="py-2 font-medium">Person</th>
-                  {['Open', 'Overdue', 'Due this week', 'In review', 'Waiting', 'Done (30d)'].map((h) => (
+                  {['Open', 'Overdue', 'Due this week', 'In review', 'Waiting', 'Done (30d)', 'Skipped/cancelled (30d)'].map((h) => (
                     <th key={h} className="py-2 text-right font-medium">
                       {h}
                     </th>
@@ -188,6 +190,7 @@ export function ReportsPage() {
                     <td className="py-2 text-right tabular-nums">{w.in_review}</td>
                     <td className="py-2 text-right tabular-nums">{w.waiting}</td>
                     <td className="py-2 text-right tabular-nums text-success-300">{w.done_30d}</td>
+                    <td className="py-2 text-right tabular-nums text-graphite-400">{w.skipped_30d ?? 0}</td>
                   </tr>
                 ))}
               </tbody>

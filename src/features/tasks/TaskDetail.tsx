@@ -23,6 +23,7 @@ import { Switch } from '@/components/ui/Switch';
 import { PersonSelect } from '@/components/form/PersonSelect';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
+import { isClosed } from '@/lib/constants';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { formatDate, formatRelative, formatWaiting } from '@/lib/dates';
 import { cn } from '@/lib/cn';
@@ -183,7 +184,7 @@ function TaskDetailBody({ task, onClose }: { task: Task; onClose?: () => void })
               {task.due_date ? (
                 <>
                   {formatDate(task.due_date)}{' '}
-                  {task.status !== 'done' && <span className="text-xs text-graphite-400">({formatRelative(task.due_date)})</span>}
+                  {!isClosed(task.status) && <span className="text-xs text-graphite-400">({formatRelative(task.due_date)})</span>}
                 </>
               ) : (
                 'No date'

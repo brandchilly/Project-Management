@@ -980,6 +980,49 @@ await test('task requests: member asks, the right people decide, approval create
   assert.equal((await as(U.copy, () => q(`delete from task_requests where id = any($1) returning id`, [[pending, reqId]]))).length, 1);
 });
 
+await test('skipped/cancelled: managers only; closed like Done for stages, overdue, board and reports', async () => {
+  const c = (await as(U.admin, () => one(`select create_client_from_template('Skip Test', $1, ist_today() - 60, $2) as id`, [tplId, U.mgr1]))).id;
+  const offer = await one(`select t.id, t.assignee_id, t.client_stage_id s from tasks t where t.client_id = $1 and t.task_no = 5`, [c]);
+  assert.equal(offer.assignee_id, U.am);
+
+  await rejects(as(U.am, () => q(`select set_task_status($1, 'skipped')`, [offer.id])), /Ask your manager/);
+  await as(U.mgr1, () => q(`select set_task_status($1, 'skipped', 'Client already has an offer')`, [offer.id]));
+  const t = await one(`select status, completed_at from tasks where id = $1`, [offer.id]);
+  assert.equal(t.status, 'skipped');
+  assert.ok(t.completed_at, 'closed tasks get completed_at');
+  assert.equal((await one(`select status from client_stages where id = $1`, [offer.s])).status, 'done', 'a skipped blocking task completes the stage');
+  await rejects(as(U.am, () => q(`select set_task_status($1, 'in_progress')`, [offer.id])), /Only a manager can reopen/);
+
+  // An overdue task, once cancelled, leaves every open/overdue count.
+  const late = await one(`select t.id, t.client_stage_id s from tasks t where t.client_id = $1 and t.task_no = 10`, [c]);
+  // Finishing stage 3 late shifted later stages forward; make this one overdue again.
+  await q(`update tasks set due_date = ist_today() - 5 where id = $1`, [late.id]);
+  const board = () => one(`select overdue_count, closed_other_count, done_count from board_cells where stage_id = $1`, [late.s]);
+  const openFor = async (uid) =>
+    (await as(U.admin, () => one(`select get_reports() r`))).r.workload.find((w) => w.id === uid);
+  const before = await board();
+  const amBefore = await openFor(U.am);
+  await as(U.mgr1, () => q(`select set_task_status($1, 'cancelled')`, [late.id]));
+  const after = await board();
+  assert.equal(after.overdue_count, before.overdue_count - 1);
+  assert.equal(after.closed_other_count, 1);
+  assert.equal(after.done_count, before.done_count + 1, 'board progress counts it as finished');
+  const amAfter = await openFor(U.am);
+  assert.equal(amAfter.open, amBefore.open - 1);
+  assert.equal(amAfter.overdue, amBefore.overdue - 1);
+  assert.equal(amAfter.done_30d, amBefore.done_30d, 'Done stays real work only');
+  assert.equal(amAfter.skipped_30d, amBefore.skipped_30d + 1);
+
+  await q(`update tasks set overdue_notified_at = null where id = $1`, [late.id]);
+  await q(`select private.generate_due_notifications()`);
+  assert.equal((await one(`select count(*)::int n from notifications where type = 'task_overdue' and payload->>'task_id' = $1`, [late.id])).n, 0);
+
+  // A manager can reopen; completed_at clears.
+  await as(U.mgr1, () => q(`select set_task_status($1, 'in_progress')`, [late.id]));
+  const reopened = await one(`select status, completed_at from tasks where id = $1`, [late.id]);
+  assert.deepEqual(reopened, { status: 'in_progress', completed_at: null });
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

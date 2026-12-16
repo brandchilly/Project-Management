@@ -226,3 +226,24 @@ Run `supabase/setup/update_after_20261127001500.sql` in the SQL Editor first.
 - [ ] As one of them: **Review** → change anything and pick who does it → **Approve and create task**. The task opens, and the pointers are its checklist. The member gets "Task request approved".
 - [ ] **Decline** with a note: the member sees **Declined** and the note under **My requests**.
 - [ ] A Member can **Withdraw** a pending request. Another manager (not the member's, and not the client's) does not see the request.
+
+## Skipped and Cancelled statuses (branch feature/skipped-cancelled)
+
+Run `supabase/setup/update_after_20261127001600.sql` in the SQL Editor first.
+
+### W12. Skip / Cancel / Reopen
+- [ ] As an Admin or the client's Manager, open an open task. The drawer shows **Skip** and **Cancel task**. Pick one, add an optional reason, and confirm. The badge reads Skipped (or Cancelled, struck through), and the reason appears under Updates & chat.
+- [ ] If it was the stage's last open blocking task, the stage turns Done. A skipped task never appears as overdue (My Tasks, Board, alerts).
+- [ ] My Tasks: the task leaves the open list and appears under **Completed**.
+- [ ] Reports › Workload: it counts under **Skipped/cancelled (30d)**, not under Done.
+- [ ] **Reopen** (Admin/Manager) returns it to In Progress.
+- [ ] As a Member: no Skip/Cancel buttons, and you can't reopen a skipped task.
+
+## All Tasks (admins only)
+
+### W13. All Tasks: `#/all-tasks`
+- [ ] As an Admin: the sidebar shows **All Tasks** (on phones: Me › Admin › All Tasks). As a Manager or Member it isn't in the menu, and opening `#/all-tasks` sends you away.
+- [ ] The list shows every open task across all clients and team tasks. Each one shows the client, title, description (two lines), the person, the due date and the status. Clicking one opens the task drawer with all its details.
+- [ ] The filters work together: status (Open, All, or one status), person (including **Unassigned**), client (including **Team tasks**), department, and due date (Overdue, Due today, Next 7 days, No due date). The search box matches the title, description, client, person and department.
+- [ ] **List / By person / By client** groups the same tasks, with a count per group; "Unassigned" and "Team tasks" come last.
+- [ ] Change a task's status in the drawer, and the list updates.

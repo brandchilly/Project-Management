@@ -1335,6 +1335,7 @@ export type Database = {
           review_count: number | null;
           overdue_count: number | null;
           pending_nonblocking_count: number | null;
+          closed_other_count: number | null;
         };
         Relationships: [];
       };
@@ -1606,7 +1607,8 @@ export type Database = {
       recurrence_kind: 'weekly' | 'monthly';
       stage_status: 'todo' | 'in_progress' | 'done';
       task_priority: 'low' | 'normal' | 'high' | 'urgent';
-      task_status: 'todo' | 'in_progress' | 'in_review' | 'done' | 'waiting_on_client';
+      task_status:
+        'todo' | 'in_progress' | 'in_review' | 'done' | 'waiting_on_client' | 'skipped' | 'cancelled';
       user_role: 'admin' | 'manager' | 'member';
     };
     CompositeTypes: { [_ in never]: never };

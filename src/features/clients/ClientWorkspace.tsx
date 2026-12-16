@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Progress } from '@/components/ui/Progress';
 import { useAuth } from '@/hooks/useAuth';
+import { isClosed } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import { useDepartments, useProfiles } from '@/features/admin/api';
 import { bucketOf, type Task } from '@/features/tasks/api';
@@ -19,8 +20,8 @@ const byDue = (a: Task, b: Task) => (a.due_date ?? '9999').localeCompare(b.due_d
 
 function TaskList({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => void }) {
   const [showDone, setShowDone] = useState(false);
-  const open = tasks.filter((t) => t.status !== 'done').sort(byDue);
-  const done = tasks.filter((t) => t.status === 'done');
+  const open = tasks.filter((t) => !isClosed(t.status)).sort(byDue);
+  const done = tasks.filter((t) => isClosed(t.status));
   return (
     <>
       <ul className="space-y-1.5">
@@ -52,7 +53,7 @@ function TaskList({ tasks, onOpen }: { tasks: Task[]; onOpen: (id: string) => vo
 }
 
 function counts(tasks: Task[]) {
-  const done = tasks.filter((t) => t.status === 'done').length;
+  const done = tasks.filter((t) => isClosed(t.status)).length;
   return {
     total: tasks.length,
     done,
@@ -182,7 +183,7 @@ export function ClientTeam({
           b.tasks.length - a.tasks.length
       );
   }, [tasks, managerId, people.data]);
-  const unassigned = tasks.filter((t) => !t.assignee_id && t.status !== 'done');
+  const unassigned = tasks.filter((t) => !t.assignee_id && !isClosed(t.status));
 
   if (people.isLoading) return <div className="skeleton h-40 w-full rounded-2xl" />;
   if (team.length === 0)

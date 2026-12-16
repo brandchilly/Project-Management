@@ -9,6 +9,7 @@ import {
   CircleUser,
   MessagesSquare,
   Inbox,
+  ListChecks,
 } from 'lucide-react';
 import type { NavItem, UserRole } from '@/lib/constants';
 
@@ -18,6 +19,12 @@ export const NAV_ITEMS: NavItem[] = [
     to: '/my-tasks',
     icon: CheckSquare,
     roles: ['admin', 'manager', 'member'],
+  },
+  {
+    label: 'All Tasks',
+    to: '/all-tasks',
+    icon: ListChecks,
+    roles: ['admin'],
   },
   {
     label: 'Board',

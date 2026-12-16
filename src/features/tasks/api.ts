@@ -4,7 +4,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { daysFromToday } from '@/lib/dates';
 import { useAuth, type Profile } from '@/hooks/useAuth';
 import type { Tables } from '@/types/database';
-import type { TaskStatus } from '@/lib/constants';
+import { CLOSED_FILTER, CLOSED_STATUSES, isClosed, type TaskStatus } from '@/lib/constants';
 
 export const TASK_SELECT =
   '*, client:clients(id, name, manager_id), stage:client_stages(id, name, position, is_post_launch), ' +
@@ -38,7 +38,7 @@ export function isTaskWorker(task: Task, me: Profile | null, myDepartmentIds: st
 export type Bucket = 'overdue' | 'today' | 'waiting' | 'review' | 'upcoming' | 'done';
 
 export function bucketOf(task: Pick<Task, 'status' | 'due_date'>): Bucket {
-  if (task.status === 'done') return 'done';
+  if (isClosed(task.status)) return 'done';
   if (task.status === 'waiting_on_client') return 'waiting';
   if (task.status === 'in_review') return 'review';
   if (!task.due_date) return 'upcoming';
@@ -77,7 +77,7 @@ export function useMyTasks() {
         .from('tasks')
         .select(TASK_SELECT)
         .or(mine + team)
-        .neq('status', 'done')
+        .not('status', 'in', CLOSED_FILTER)
         .order('due_date', { ascending: true, nullsFirst: false })
         .limit(300);
       if (error) throw error;
@@ -98,7 +98,7 @@ export function useMyCompletedTasks(enabled = true) {
         .from('tasks')
         .select(TASK_SELECT)
         .eq('assignee_id', profile!.id)
-        .eq('status', 'done')
+        .in('status', [...CLOSED_STATUSES])
         .gte('completed_at', since)
         .order('completed_at', { ascending: false })
         .limit(200);
@@ -269,4 +269,6 @@ export const STATUS_LABEL: Record<TaskStatus, string> = {
   in_review: 'In Review',
   done: 'Done',
   waiting_on_client: 'Waiting on Client',
+  skipped: 'Skipped',
+  cancelled: 'Cancelled',
 };

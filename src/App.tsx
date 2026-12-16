@@ -26,6 +26,7 @@ const SettingsPage = named(() => import('@/features/admin/SettingsPage'), 'Setti
 const TemplatesPage = named(() => import('@/features/templates/TemplatesPage'), 'TemplatesPage');
 const ImportPage = named(() => import('@/features/admin/ImportPage'), 'ImportPage');
 const MyTasksPage = named(() => import('@/features/tasks/MyTasksPage'), 'MyTasksPage');
+const AllTasksPage = named(() => import('@/features/tasks/AllTasksPage'), 'AllTasksPage');
 const TaskPage = named(() => import('@/features/tasks/TaskPage'), 'TaskPage');
 const BoardPage = named(() => import('@/features/board/BoardPage'), 'BoardPage');
 const ClientDetailPage = named(() => import('@/features/clients/ClientDetailPage'), 'ClientDetailPage');
@@ -105,6 +106,7 @@ function AppRoutes() {
         >
           <Route index element={<Navigate to={homePathFor(role)} replace />} />
           <Route path="/my-tasks" element={<Screen><MyTasksPage /></Screen>} />
+          <Route path="/all-tasks" element={admins(<Screen><AllTasksPage /></Screen>)} />
           <Route path="/board" element={managers(<Screen><BoardPage /></Screen>)} />
           <Route path="/team" element={managers(<Screen><MyTeamPage /></Screen>)} />
           <Route path="/clients" element={<Screen><ClientsPage /></Screen>} />

@@ -22,7 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useAuth } from '@/hooks/useAuth';
-import { PRIORITY_META } from '@/lib/constants';
+import { PRIORITY_META, isClosed } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import { RequestTaskDialog } from '@/features/requests/RequestTaskDialog';
 import { usePendingRequestCount } from '@/features/requests/api';
@@ -74,7 +74,7 @@ function inView(t: Task, view: View) {
     case 'overdue':
       return b === 'overdue';
     case 'done':
-      return t.status === 'done';
+      return isClosed(t.status);
   }
 }
 
@@ -146,7 +146,7 @@ export function MyTasksPage() {
   const isStaff = profile?.role === 'admin' || profile?.role === 'manager';
   const pendingRequests = usePendingRequestCount(isStaff).data ?? 0;
 
-  const open = useMemo(() => (tasks.data ?? []).filter((t) => t.status !== 'done'), [tasks.data]);
+  const open = useMemo(() => (tasks.data ?? []).filter((t) => !isClosed(t.status)), [tasks.data]);
   const done = useMemo(() => completed.data ?? [], [completed.data]);
   const reviewQueue = reviews.data ?? [];
 

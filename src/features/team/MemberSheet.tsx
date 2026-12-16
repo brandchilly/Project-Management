@@ -16,7 +16,7 @@ import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
-import { ROLE_LABELS } from '@/lib/constants';
+import { CLOSED_STATUSES, ROLE_LABELS } from '@/lib/constants';
 import type { Profile } from '@/features/admin/api';
 import { TASK_SELECT, bucketOf, type Bucket, type Task } from '@/features/tasks/api';
 import { TaskRow } from '@/features/tasks/TaskRow';
@@ -62,7 +62,7 @@ export function MemberSheet({
         .from('tasks')
         .select(TASK_SELECT)
         .eq('assignee_id', p!.id)
-        .eq('status', 'done')
+        .in('status', [...CLOSED_STATUSES])
         .gte('completed_at', since)
         .order('completed_at', { ascending: false })
         .limit(100);

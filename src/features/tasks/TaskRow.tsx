@@ -1,4 +1,5 @@
 import { GitBranch, Repeat, ShieldCheck } from 'lucide-react';
+import { isClosed } from '@/lib/constants';
 import { formatDate, formatRelative } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { StatusBadge } from './StatusBadge';
@@ -14,7 +15,7 @@ export function TaskRow({ task, onOpen, showClient }: { task: Task; onOpen: () =
     >
       <div className="min-w-0 flex-1">
         {showClient && <p className="truncate text-[11px] text-graphite-500">{task.client?.name ?? `Team · ${task.department?.name ?? ''}`}</p>}
-        <p className={cn('text-sm leading-snug', task.status === 'done' ? 'text-graphite-400 line-through' : 'text-white')}>
+        <p className={cn('text-sm leading-snug', isClosed(task.status) ? 'text-graphite-400 line-through' : 'text-white')}>
           {task.title}
           {task.is_custom && <span className="ml-1.5 rounded bg-graphite-800 px-1.5 py-0.5 text-[10px] text-graphite-300 no-underline">Custom</span>}
         </p>
@@ -22,7 +23,7 @@ export function TaskRow({ task, onOpen, showClient }: { task: Task; onOpen: () =
           <span>{task.assignee?.full_name || task.assignee?.email || 'Unassigned'}</span>
           {task.due_date && (
             <span className={overdue ? 'font-medium text-crimson-400' : undefined}>
-              · {task.status === 'done' ? formatDate(task.due_date) : formatRelative(task.due_date)}
+              · {isClosed(task.status) ? formatDate(task.due_date) : formatRelative(task.due_date)}
             </span>
           )}
           {task.needs_review && <ShieldCheck className="h-3 w-3 text-gold-400" aria-label="Needs review" />}

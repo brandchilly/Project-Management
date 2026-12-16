@@ -32,3 +32,6 @@ assets/brand/chilli-mark-preview.png
 
 # Client import scripts contain client data; keep them out of the public repo.
 supabase/setup/import_clients_*.sql
+supabase/setup/import_sheet_tasks_*.sql
+supabase/setup/*.csv
+supabase/setup/*.mjs

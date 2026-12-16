@@ -62,7 +62,27 @@ export const STATUS_META: Record<
     border: 'border-graphite-600',
     dot: 'bg-graphite-500',
   },
+  skipped: {
+    label: 'Skipped',
+    color: 'text-graphite-400',
+    bg: 'bg-graphite-800/60',
+    border: 'border-graphite-700',
+    dot: 'bg-graphite-500',
+  },
+  cancelled: {
+    label: 'Cancelled',
+    color: 'text-graphite-500 line-through',
+    bg: 'bg-graphite-800/60',
+    border: 'border-graphite-700',
+    dot: 'bg-graphite-600',
+  },
 };
+
+// Finished one way or another (mirrors private.task_closed in the database).
+export const CLOSED_STATUSES = ['done', 'skipped', 'cancelled'] as const satisfies readonly TaskStatus[];
+export const isClosed = (status: TaskStatus) => (CLOSED_STATUSES as readonly TaskStatus[]).includes(status);
+// PostgREST filter value for .in() / .not('status', 'in', …).
+export const CLOSED_FILTER = `(${CLOSED_STATUSES.join(',')})`;
 
 export const STAGE_STATUS_META: Record<
   StageStatus,

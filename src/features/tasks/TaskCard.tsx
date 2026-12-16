@@ -9,6 +9,7 @@ import {
   UserRound,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { isClosed } from '@/lib/constants';
 import { formatDate, formatDateTime, formatRelative, formatWaiting } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { StatusBadge } from './StatusBadge';
@@ -41,16 +42,15 @@ export function TaskCard({ task, canManage, isWorker, actions, onOpen, reviewMod
   const primary = primaryActionFor(task, { canManage, isWorker });
   const rail = task.status === 'in_progress' && bucket === 'upcoming' ? 'bg-warning-500' : RAIL[bucket];
 
-  const due =
-    task.status === 'done'
-      ? task.completed_at
-        ? `Done ${formatDateTime(task.completed_at, 'dd-MM-yy')}`
-        : 'Done'
-      : task.status === 'waiting_on_client'
-        ? formatWaiting(task.waiting_since)
-        : task.due_date
-          ? formatRelative(task.due_date)
-          : 'No due date';
+  const due = isClosed(task.status)
+    ? task.completed_at
+      ? `Done ${formatDateTime(task.completed_at, 'dd-MM-yy')}`
+      : 'Done'
+    : task.status === 'waiting_on_client'
+      ? formatWaiting(task.waiting_since)
+      : task.due_date
+        ? formatRelative(task.due_date)
+        : 'No due date';
 
   return (
     <div
@@ -96,7 +96,7 @@ export function TaskCard({ task, canManage, isWorker, actions, onOpen, reviewMod
               <CalendarClock className="h-3 w-3" />
             )}
             {due}
-            {task.due_date && task.status !== 'done' && bucket !== 'today' && bucket !== 'waiting' && (
+            {task.due_date && !isClosed(task.status) && bucket !== 'today' && bucket !== 'waiting' && (
               <span className="text-graphite-600">· {formatDate(task.due_date)}</span>
             )}
           </span>

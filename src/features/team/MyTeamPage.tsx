@@ -22,7 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
-import { ROLE_LABELS } from '@/lib/constants';
+import { CLOSED_FILTER, CLOSED_STATUSES, ROLE_LABELS } from '@/lib/constants';
 import { useDepartments, useProfileJobRoles, useProfiles } from '@/features/admin/api';
 import { TASK_SELECT, bucketOf, type Task } from '@/features/tasks/api';
 import { TaskRow } from '@/features/tasks/TaskRow';
@@ -68,7 +68,7 @@ export function MyTeamPage() {
         .from('tasks')
         .select(TASK_SELECT)
         .in('assignee_id', ids)
-        .neq('status', 'done')
+        .not('status', 'in', CLOSED_FILTER)
         .order('due_date', { ascending: true, nullsFirst: false })
         .limit(1000);
       if (error) throw error;
@@ -86,7 +86,7 @@ export function MyTeamPage() {
         .from('tasks')
         .select('assignee_id')
         .in('assignee_id', ids)
-        .eq('status', 'done')
+        .in('status', [...CLOSED_STATUSES])
         .gte('completed_at', since)
         .limit(1000);
       if (error) throw error;
@@ -103,7 +103,7 @@ export function MyTeamPage() {
         .from('tasks')
         .select(TASK_SELECT)
         .is('client_id', null)
-        .neq('status', 'done')
+        .not('status', 'in', CLOSED_FILTER)
         .order('due_date', { ascending: true, nullsFirst: false })
         .limit(200);
       if (error) throw error;

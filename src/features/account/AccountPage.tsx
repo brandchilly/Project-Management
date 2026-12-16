@@ -160,6 +160,7 @@ export function AccountPage() {
               </CardHeader>
               <CardContent className="grid grid-cols-2 gap-2">
                 {[
+                  { to: '/all-tasks', label: 'All Tasks' },
                   { to: '/admin/users', label: 'Users' },
                   { to: '/admin/departments', label: 'Departments' },
                   { to: '/admin/templates', label: 'Templates' },
