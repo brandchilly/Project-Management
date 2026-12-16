@@ -13,9 +13,29 @@ import { AuthProvider, useAuth } from '@/hooks/useAuth';
 import { isSupabaseConfigured } from '@/lib/supabase';
 import { LoginPage } from '@/features/auth/LoginPage';
 
-// Route-level code splitting: each screen loads only when opened.
+// Route-level code splitting: each screen loads only when opened. After a deploy, a tab still
+// running the old version asks for screen files that no longer exist: reload once onto the new one.
+const RELOAD_KEY = 'pms-reloaded-for-update';
 const named = <T extends Record<string, unknown>>(load: () => Promise<T>, key: keyof T) =>
-  lazy(() => load().then((m) => ({ default: m[key] as React.ComponentType })));
+  lazy(() =>
+    load().then(
+      (m) => ({ default: m[key] as React.ComponentType }),
+      (error) => {
+        let last = 0;
+        try {
+          last = Number(sessionStorage.getItem(RELOAD_KEY) ?? 0);
+          if (Date.now() - last > 60_000) sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
+        } catch {
+          last = Date.now(); // storage blocked: don't risk a reload loop
+        }
+        if (Date.now() - last > 60_000) {
+          window.location.reload();
+          return new Promise<never>(() => {});
+        }
+        throw error;
+      }
+    )
+  );
 
 const ClientsPage = named(() => import('@/features/clients/ClientsPage'), 'ClientsPage');
 const NewClientPage = named(() => import('@/features/clients/NewClientPage'), 'NewClientPage');

@@ -40,7 +40,16 @@ export class ErrorBoundary extends Component<Props, State> {
         <p className="text-sm text-graphite-400 mt-1 max-w-sm">
           Your data is safe. Try again, and if it keeps happening, tell your admin what you were doing.
         </p>
-        <Button className="mt-5" variant="secondary" onClick={() => this.setState({ error: null })}>
+        <Button
+          className="mt-5"
+          variant="secondary"
+          onClick={() =>
+            // A screen file missing after an update can't be retried in place: load the new version.
+            /dynamically imported module|Importing a module script failed|Loading chunk/i.test(this.state.error?.message ?? '')
+              ? window.location.reload()
+              : this.setState({ error: null })
+          }
+        >
           <RotateCcw className="h-4 w-4" />
           Try again
         </Button>

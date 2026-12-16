@@ -257,3 +257,8 @@ Run `supabase/setup/update_after_20261204001700.sql` in the SQL Editor first.
 - [ ] Old tasks (created before 16-12 and unassigned) don't count in the daily overdue summary or in Reports' waiting-on-client. Assign one and it counts again.
 - [ ] Reports: Done/Skipped (30d) and the stage "finished / actual days" figures count only from 16-12 on. Client counts and launches are unchanged.
 - [ ] Clients, their stages and old tasks themselves are untouched (All Tasks › Unassigned still lists the old tasks).
+
+### W15. Updates and sign-out
+- [ ] Keep a tab open, deploy a new version, then open a screen you haven't visited (e.g. Clients). The app reloads once onto the new version instead of showing "Something went wrong".
+- [ ] If the error screen does appear after an update, **Try again** reloads the page.
+- [ ] Close the tab (or the installed app) and open the site again: you are asked to log in. Refreshing a tab keeps you logged in. A new tab asks for the login.

@@ -6,6 +6,14 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
+// The login lives in sessionStorage, so closing the tab (or the installed app) logs you out.
+// Logins saved by older versions in localStorage are removed once.
+try {
+  for (const k of Object.keys(window.localStorage)) if (k.startsWith('sb-')) window.localStorage.removeItem(k);
+} catch {
+  // Storage blocked (private mode): nothing to clean.
+}
+
 // With missing env vars the app renders a setup screen instead of crashing; the placeholder
 // URL is never called.
 export const supabase = createClient<Database>(
@@ -15,6 +23,7 @@ export const supabase = createClient<Database>(
     auth: {
       flowType: 'pkce',
       persistSession: true,
+      storage: window.sessionStorage,
       autoRefreshToken: true,
       // Accounts are created by the admin; there are no email links to parse.
       detectSessionInUrl: false,
