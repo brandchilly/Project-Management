@@ -146,7 +146,7 @@ First run the database update in the Supabase SQL Editor; see [PLAN_2026-11-26_W
 
 ### W1. Assign task with a client (Admin, or the client's Manager)
 - [ ] My Tasks → **New task** and My Team → **Assign task** both open a form with a **Client** picker. It lists only clients you manage; an Admin sees every open client.
-- [ ] Choose a client and the **Stage** list fills with its stages. Choose "No client" and it becomes a team task, with Department required.
+- [ ] Choose a client and the **Stage** list fills with its stages (see W16 for the current form).
 - [ ] Choose a Department: the assignee becomes its default person, and the list shows only that department's members. **Show everyone** widens it.
 - [ ] Set **Priority** to Urgent and save. The task appears on the client page and in the assignee's My Tasks with an **Urgent** flag, without a refresh.
 - [ ] As a Member, open your own task: you can't change its priority (the database refuses it).
@@ -262,3 +262,12 @@ Run `supabase/setup/update_after_20261204001700.sql` in the SQL Editor first.
 - [ ] Keep a tab open, deploy a new version, then open a screen you haven't visited (e.g. Clients). The app reloads once onto the new version instead of showing "Something went wrong".
 - [ ] If the error screen does appear after an update, **Try again** reloads the page.
 - [ ] Close the tab (or the installed app) and open the site again: you are asked to log in. Refreshing a tab keeps you logged in. A new tab asks for the login.
+
+### W16. Task form (Assign task / Add custom task)
+Same form from My Tasks, My Team, a client page, a client card and a board stage. No database update.
+- [ ] **Client**, **Stage** and **Assign to** are required; there is no "No client" option. Team tasks still come from approved Requests.
+- [ ] The stage starts on **Post-launch**. From a client page stage or the board it starts on that stage instead.
+- [ ] Picking a person sets the **Department** to theirs. With several departments you can switch between them; with none it stays empty.
+- [ ] **Priority** follows the due date and can't be edited: today/tomorrow (or overdue) Urgent, 2 days High, 3–4 Normal, 5+ Low, no date Normal.
+- [ ] **Also for** and **Blocks the stage** are gone. New tasks never hold a stage open or move launch dates.
+- [ ] **Checklist** and **Description** sit under the client and stage. Type an item, then press **+** or Enter; it appears as a tile with an ✕ to remove it. Text left in the box when you press **Add task** is kept as the last item.

@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Plus, X } from 'lucide-react';
 import {
   Sheet,
   SheetBody,
@@ -17,12 +18,13 @@ import { Switch } from '@/components/ui/Switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { FormField } from '@/components/form/FormField';
 import { PersonSelect } from '@/components/form/PersonSelect';
-import { DepartmentPicker } from '@/components/form/DepartmentPicker';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
-import { PRIORITIES, PRIORITY_META } from '@/lib/constants';
+import { PRIORITY_META, type TaskPriority } from '@/lib/constants';
+import { daysFromToday } from '@/lib/dates';
+import { cn } from '@/lib/cn';
 import { useDepartments, useProfiles } from '@/features/admin/api';
 import { useClients } from '@/features/clients/api';
 import { invalidateTaskViews } from './api';
@@ -34,25 +36,31 @@ const schema = z.object({
   client_id: z.string(),
   stage_id: z.string(),
   department_id: z.string(),
-  extra_department_ids: z.array(z.string()),
   assignee_id: z.string().nullable(),
-  priority: z.enum(['low', 'normal', 'high', 'urgent']),
   due_date: z.string(),
   needs_review: z.boolean(),
   client_dependent: z.boolean(),
-  blocks_stage: z.boolean(),
-  checklist: z.string(),
+  checklist: z.array(z.string()),
   description: z.string(),
 });
 type FormValues = z.infer<typeof schema>;
 
 type StageOption = { id: string; name: string; position: number; is_post_launch: boolean };
 
+// Priority follows the due date: today or tomorrow Urgent, 2 days High, 3–4 Normal, later Low.
+function priorityForDue(due: string): TaskPriority {
+  const days = due ? daysFromToday(due) : NaN;
+  if (Number.isNaN(days)) return 'normal';
+  if (days <= 1) return 'urgent';
+  if (days === 2) return 'high';
+  if (days <= 4) return 'normal';
+  return 'low';
+}
+
 interface CustomTaskDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Fixed client (client page, board). Without it the form offers a client picker, and
-  // "No client" makes a team-level task for a department.
+  // Fixed client (client page, board, client card). Without it the form offers a client picker.
   clientId?: string;
   clientName?: string;
   stages?: StageOption[];
@@ -78,7 +86,7 @@ export function CustomTaskDialog({
   const people = useProfiles();
   const fixedClient = !!clientId;
   const clients = useClients({ enabled: open && !fixedClient });
-  const [showEveryone, setShowEveryone] = useState(false);
+  const [item, setItem] = useState('');
 
   const {
     register,
@@ -92,48 +100,35 @@ export function CustomTaskDialog({
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   // Reset only when the sheet opens; refs carry the latest defaults without re-running it.
-  const defaults = useRef({
-    defaultStageId,
-    defaultDepartmentId,
-    defaultAssigneeId,
-    clientId,
-    departments: departments.data,
-  });
-  defaults.current = {
-    defaultStageId,
-    defaultDepartmentId,
-    defaultAssigneeId,
-    clientId,
-    departments: departments.data,
-  };
+  const defaults = useRef({ defaultStageId, defaultDepartmentId, defaultAssigneeId, clientId, departments: departments.data });
+  defaults.current = { defaultStageId, defaultDepartmentId, defaultAssigneeId, clientId, departments: departments.data };
   useEffect(() => {
     if (!open) return;
     const d = defaults.current;
     const deptDefault = d.departments?.find((x) => x.id === d.defaultDepartmentId)?.default_user_id ?? null;
-    setShowEveryone(false);
+    setItem('');
     reset({
       title: '',
       client_id: d.clientId ?? NONE,
       stage_id: d.defaultStageId ?? NONE,
       department_id: d.defaultDepartmentId ?? NONE,
-      extra_department_ids: [],
-      assignee_id: d.defaultAssigneeId ?? (d.clientId ? deptDefault : null),
-      priority: 'normal',
+      assignee_id: d.defaultAssigneeId ?? deptDefault,
       due_date: '',
       needs_review: false,
       client_dependent: false,
-      blocks_stage: true,
-      checklist: '',
+      checklist: [],
       description: '',
     });
   }, [open, reset]);
 
   const pickedClient = watch('client_id');
   const effectiveClient = fixedClient ? clientId! : pickedClient !== NONE ? pickedClient : undefined;
-  const teamTask = !effectiveClient;
   const stageId = watch('stage_id');
   const departmentId = watch('department_id');
   const assigneeId = watch('assignee_id');
+  const dueDate = watch('due_date');
+  const checklist = watch('checklist') ?? [];
+  const priority = priorityForDue(dueDate ?? '');
 
   // Only clients this person may add tasks to (the database enforces the same rule).
   const clientOptions = useMemo(
@@ -161,39 +156,67 @@ export function CustomTaskDialog({
       return data as StageOption[];
     },
   });
-  const stageOptions = (fixedClient && stages) || pickedStages.data || [];
+  const stageOptions = useMemo(
+    () => (fixedClient && stages) || pickedStages.data || [],
+    [fixedClient, stages, pickedStages.data]
+  );
 
-  // Assignees: the chosen department's members first; "show everyone" widens the list.
-  const department = departments.data?.find((d) => d.id === departmentId);
-  const assigneeOptions = useMemo(() => {
-    const active = (people.data ?? []).filter((p) => p.is_active || p.id === assigneeId);
-    if (!department || showEveryone) return active;
-    const members = new Set(department.department_members.map((m) => m.user_id));
-    return active.filter((p) => members.has(p.id) || p.id === assigneeId);
-  }, [people.data, department, showEveryone, assigneeId]);
+  // No stage picked yet (new form or a new client): default to the client's Post-launch stage.
+  useEffect(() => {
+    if (!open || stageId !== NONE) return;
+    const post = stageOptions.find((s) => s.is_post_launch);
+    if (post) setValue('stage_id', post.id);
+  }, [open, stageId, stageOptions, setValue]);
+
+  // The department follows the person: one of their departments, the first by order if they have several.
+  const assigneeDepartments = useMemo(
+    () => (departments.data ?? []).filter((d) => !!assigneeId && d.department_members.some((m) => m.user_id === assigneeId)),
+    [departments.data, assigneeId]
+  );
+  useEffect(() => {
+    if (!open || !departments.data) return;
+    if (assigneeDepartments.some((d) => d.id === departmentId)) return;
+    const next = assigneeDepartments[0]?.id ?? NONE;
+    if (next !== departmentId) setValue('department_id', next);
+  }, [open, departments.data, assigneeDepartments, departmentId, setValue]);
+
+  const activePeople = useMemo(
+    () => (people.data ?? []).filter((p) => p.is_active || p.id === assigneeId),
+    [people.data, assigneeId]
+  );
+
+  const addItem = () => {
+    const label = item.trim();
+    if (!label) return;
+    setValue('checklist', [...checklist, label]);
+    setItem('');
+  };
+  const onItemKey = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault(); // Enter adds the item instead of submitting the form.
+    addItem();
+  };
 
   const create = useMutation({
     mutationFn: async (v: FormValues) => {
-      const extras =
-        v.department_id !== NONE ? v.extra_department_ids.filter((id) => id !== v.department_id) : [];
+      const p = priorityForDue(v.due_date);
+      // Text typed in the checklist box but not added with + is kept, not lost.
+      const items = [...v.checklist, item].map((s) => s.trim()).filter(Boolean);
       const { error } = await supabase.rpc('create_custom_task', {
         p_title: v.title,
         p_client_id: effectiveClient,
-        p_client_stage_id: effectiveClient && v.stage_id !== NONE ? v.stage_id : undefined,
+        p_client_stage_id: v.stage_id,
         p_department_id: v.department_id !== NONE ? v.department_id : undefined,
         p_assignee_id: v.assignee_id ?? undefined,
         p_due_date: v.due_date || undefined,
         p_description: v.description || undefined,
         p_needs_review: v.needs_review,
         p_client_dependent: v.client_dependent,
-        p_blocks_stage: v.blocks_stage,
-        p_checklist: v.checklist
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
+        // Tasks added here never hold a stage open or shift the launch schedule.
+        p_blocks_stage: false,
+        p_checklist: items,
         // Sent only when set, so the form also works before the priority update is applied.
-        ...(v.priority !== 'normal' ? { p_priority: v.priority } : {}),
-        ...(extras.length > 0 ? { p_extra_department_ids: extras } : {}),
+        ...(p !== 'normal' ? { p_priority: p } : {}),
       });
       if (error) throw new Error(errorMessage(error));
     },
@@ -206,19 +229,28 @@ export function CustomTaskDialog({
   });
 
   const onSubmit = (v: FormValues) => {
-    if (teamTask && v.department_id === NONE) {
-      setError('department_id', { message: 'Choose the department this team task belongs to' });
-      return;
+    let ok = true;
+    if (!effectiveClient) {
+      setError('client_id', { message: 'Choose the client' });
+      ok = false;
     }
+    if (v.stage_id === NONE) {
+      setError('stage_id', { message: 'Choose the stage' });
+      ok = false;
+    }
+    if (!v.assignee_id) {
+      setError('assignee_id', { message: 'Choose who does this task' });
+      ok = false;
+    }
+    if (!ok) return;
     return create.mutateAsync(v).catch(() => undefined);
   };
 
   const title = fixedClient ? 'Add custom task' : 'Assign task';
   const description = fixedClient
     ? `For ${clientName}. Marked "Custom"; the template is not changed.`
-    : teamTask
-      ? 'No client: a team task for a department. Unassigned means anyone in the department can pick it up.'
-      : "Linked to the client you chose. It shows up in the assignee's My Tasks straight away.";
+    : "Linked to the client you choose. It shows up in the assignee's My Tasks straight away.";
+  const pm = PRIORITY_META[priority];
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -237,9 +269,11 @@ export function CustomTaskDialog({
               <FormField
                 label="Client"
                 htmlFor="ct-client"
+                error={errors.client_id?.message}
+                required
                 hint={
                   clients.isSuccess && clientOptions.length === 0
-                    ? 'You manage no open clients, so this will be a team task.'
+                    ? 'You manage no open clients, so you cannot assign tasks here.'
                     : 'Only clients you manage are listed.'
                 }
               >
@@ -248,17 +282,16 @@ export function CustomTaskDialog({
                   name="client_id"
                   render={({ field }) => (
                     <Select
-                      value={field.value}
+                      value={field.value === NONE ? '' : field.value}
                       onValueChange={(v) => {
                         field.onChange(v);
                         setValue('stage_id', NONE);
                       }}
                     >
                       <SelectTrigger id="ct-client">
-                        <SelectValue />
+                        <SelectValue placeholder="Choose a client" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NONE}>No client (team task)</SelectItem>
                         {clientOptions.map((c) => (
                           <SelectItem key={c.id} value={c.id}>
                             {c.name}
@@ -271,61 +304,105 @@ export function CustomTaskDialog({
               </FormField>
             )}
 
-            {!teamTask && (
-              <FormField label="Stage" htmlFor="ct-stage">
+            <FormField label="Stage" htmlFor="ct-stage" error={errors.stage_id?.message} required>
+              <Controller
+                control={control}
+                name="stage_id"
+                render={({ field }) => (
+                  <Select
+                    value={field.value === NONE ? '' : field.value}
+                    onValueChange={field.onChange}
+                    disabled={!effectiveClient}
+                  >
+                    <SelectTrigger id="ct-stage">
+                      <SelectValue placeholder={effectiveClient ? 'Choose a stage' : 'Choose a client first'} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {stageOptions.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.is_post_launch ? 'Post-launch' : `${s.position}. ${s.name}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
+
+            <FormField label="Checklist" htmlFor="ct-checklist" hint="Optional. Add items one at a time with +.">
+              {checklist.length > 0 && (
+                <ul className="mb-2 space-y-1.5">
+                  {checklist.map((label, i) => (
+                    <li
+                      key={`${i}-${label}`}
+                      className="flex items-center gap-2 rounded-xl border border-graphite-700 bg-ink-200/60 py-2 pl-3 pr-1.5 text-sm text-white"
+                    >
+                      <span className="min-w-0 flex-1 break-words">{label}</span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Remove ${label}`}
+                        onClick={() => setValue('checklist', checklist.filter((_, j) => j !== i))}
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex gap-2">
+                <Input
+                  id="ct-checklist"
+                  placeholder="Add a checklist item"
+                  value={item}
+                  onChange={(e) => setItem(e.target.value)}
+                  onKeyDown={onItemKey}
+                />
+                <Button type="button" variant="secondary" size="icon" className="h-11 w-11 shrink-0" aria-label="Add checklist item" onClick={addItem} disabled={!item.trim()}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+            </FormField>
+            <FormField label="Description" htmlFor="ct-desc">
+              <Textarea id="ct-desc" rows={3} {...register('description')} />
+            </FormField>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Assign to" htmlFor="ct-assignee" error={errors.assignee_id?.message} required>
                 <Controller
                   control={control}
-                  name="stage_id"
+                  name="assignee_id"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="ct-stage">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value={NONE}>No stage</SelectItem>
-                        {stageOptions.map((s) => (
-                          <SelectItem key={s.id} value={s.id}>
-                            {s.is_post_launch ? 'Post-launch' : `${s.position}. ${s.name}`}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <PersonSelect
+                      id="ct-assignee"
+                      people={activePeople}
+                      value={field.value}
+                      onChange={field.onChange}
+                      allowNone={false}
+                    />
                   )}
                 />
               </FormField>
-            )}
-
-            <div className="grid gap-4 sm:grid-cols-2">
               <FormField
                 label="Department"
                 htmlFor="ct-dept"
-                error={errors.department_id?.message}
-                required={teamTask}
+                hint={assigneeId && assigneeDepartments.length === 0 ? 'This person is in no department.' : 'Set from the person.'}
               >
                 <Controller
                   control={control}
                   name="department_id"
                   render={({ field }) => (
                     <Select
-                      value={field.value}
-                      onValueChange={(v) => {
-                        field.onChange(v);
-                        setValue(
-                          'extra_department_ids',
-                          watch('extra_department_ids').filter((id) => id !== v)
-                        );
-                        // Suggest the department's default person (unless a person was preset); still editable.
-                        const d = departments.data?.find((x) => x.id === v);
-                        if (d?.default_user_id && !teamTask && !defaults.current.defaultAssigneeId)
-                          setValue('assignee_id', d.default_user_id);
-                      }}
+                      value={field.value === NONE ? '' : field.value}
+                      onValueChange={field.onChange}
+                      disabled={assigneeDepartments.length < 2}
                     >
                       <SelectTrigger id="ct-dept">
-                        <SelectValue />
+                        <SelectValue placeholder={assigneeId ? 'No department' : 'Choose a person first'} />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NONE}>{teamTask ? 'Choose…' : 'None'}</SelectItem>
-                        {(departments.data ?? []).map((d) => (
+                        {assigneeDepartments.map((d) => (
                           <SelectItem key={d.id} value={d.id}>
                             {d.name}
                           </SelectItem>
@@ -335,82 +412,20 @@ export function CustomTaskDialog({
                   )}
                 />
               </FormField>
-              <FormField
-                label="Assign to"
-                htmlFor="ct-assignee"
-                hint={
-                  department ? (
-                    <button
-                      type="button"
-                      className="text-crimson-400 hover:underline"
-                      onClick={() => setShowEveryone((s) => !s)}
-                    >
-                      {showEveryone ? `Only ${department.name} members` : 'Show everyone'}
-                    </button>
-                  ) : undefined
-                }
-              >
-                <Controller
-                  control={control}
-                  name="assignee_id"
-                  render={({ field }) => (
-                    <PersonSelect
-                      id="ct-assignee"
-                      people={assigneeOptions}
-                      value={field.value}
-                      onChange={field.onChange}
-                      noneLabel={teamTask ? 'Anyone in the department' : 'Unassigned'}
-                    />
-                  )}
-                />
-              </FormField>
             </div>
-
-            {departmentId !== NONE && (departments.data ?? []).length > 1 && (
-              <FormField
-                label="Also for"
-                htmlFor="ct-extra"
-                hint="Optional. Each department picked here gets its own copy, assigned to its default person."
-              >
-                <Controller
-                  control={control}
-                  name="extra_department_ids"
-                  render={({ field }) => (
-                    <DepartmentPicker
-                      id="ct-extra"
-                      departments={(departments.data ?? []).filter((d) => d.id !== departmentId)}
-                      value={field.value}
-                      onChange={field.onChange}
-                      markMain={false}
-                    />
-                  )}
-                />
-              </FormField>
-            )}
 
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="Due date" htmlFor="ct-due">
                 <Input id="ct-due" type="date" {...register('due_date')} />
               </FormField>
-              <FormField label="Priority" htmlFor="ct-priority">
-                <Controller
-                  control={control}
-                  name="priority"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="ct-priority">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {PRIORITIES.map((p) => (
-                          <SelectItem key={p} value={p}>
-                            {PRIORITY_META[p].label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
+              <FormField label="Priority" htmlFor="ct-priority" hint="Set from the due date.">
+                <div
+                  id="ct-priority"
+                  aria-live="polite"
+                  className={cn('flex h-11 items-center rounded-xl border px-4 text-sm font-medium', pm.bg, pm.border, pm.color)}
+                >
+                  {pm.label}
+                </div>
               </FormField>
             </div>
 
@@ -418,18 +433,13 @@ export function CustomTaskDialog({
               {(
                 [
                   ['needs_review', 'Needs review', 'A manager approves before Done.'],
-                  ...(teamTask
-                    ? []
-                    : [['client_dependent', 'Depends on the client', 'Allows "Waiting on client".']]),
-                  ...(!teamTask && stageId !== NONE
-                    ? [['blocks_stage', 'Blocks the stage', 'The stage is Done only when this is Done.']]
-                    : []),
-                ] as [keyof FormValues, string, string][]
+                  ['client_dependent', 'Depends on the client', 'Allows "Waiting on client".'],
+                ] as const
               ).map(([name, label, hint]) => (
                 <Controller
                   key={name}
                   control={control}
-                  name={name as 'needs_review'}
+                  name={name}
                   render={({ field }) => (
                     <label className="flex min-h-[44px] items-center justify-between gap-4 py-1">
                       <span>
@@ -442,13 +452,6 @@ export function CustomTaskDialog({
                 />
               ))}
             </div>
-
-            <FormField label="Checklist" htmlFor="ct-checklist" hint="One item per line. Optional.">
-              <Textarea id="ct-checklist" rows={3} {...register('checklist')} />
-            </FormField>
-            <FormField label="Description" htmlFor="ct-desc">
-              <Textarea id="ct-desc" rows={3} {...register('description')} />
-            </FormField>
           </form>
         </SheetBody>
         <div className="flex gap-2 border-t border-graphite-800 px-5 py-4 safe-bottom">
