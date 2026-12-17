@@ -313,6 +313,6 @@ Run `supabase/setup/update_after_20261217001900.sql` in the SQL Editor first.
 Run `supabase/setup/department_mapping_2026-12-17.sql` (once) and `supabase/setup/update_after_20261217002000.sql` in the SQL Editor.
 
 ### W21. Who gets a new client's tasks
-- [ ] Standard tasks: Foundation (onboarding sheet, call, 4 access requests, client photos), Content (brainstorming, offer, LP copy, VSL script, ads scripts), Tech (LP/Forms, CRM), Media (shoot, brand colours, still graphics), Editor (VSL edit, ads editing), Advertising (campaign setup, launch, weekly and monthly reviews). Client Testimonials stays with Account Manager.
+- [ ] Standard tasks: Foundation (onboarding sheet, call, 4 access requests, client photos), Content (brainstorming, offer, LP copy, VSL script, ads scripts), Tech (LP/Forms, CRM), Media (shoot, brand colours, still graphics, VSL edit, ads editing; Editor was merged into Media by editor_to_media_2026-12-17.sql), Advertising (campaign setup, launch, weekly and monthly reviews). Client Testimonials stays with Account Manager.
 - [ ] Add Client › Who gets the tasks: each department shows its default person; with no default and exactly one active member, that member; otherwise Unassigned. Creating the client assigns the same people.
 - [ ] Existing clients' open tasks moved department; nobody's assignment changed.
