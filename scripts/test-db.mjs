@@ -1104,6 +1104,20 @@ await test('support requests: ask on your own task, the person asked answers, ac
   await rejects(as(U.copy, () => q(`select submit_support_request($1, $2, 'late')`, [mine, U.am])), /already closed/);
 });
 
+await test('client type and business: saved on create, editable by the manager, only gold or diamond', async () => {
+  const c = (await as(U.admin, () => one(
+    `select create_client_from_template('Typed Co', $1, ist_today(), $2, p_business => '  Online yoga coaching ', p_client_type => 'diamond') as id`,
+    [tplId, U.mgr1]))).id;
+  assert.deepEqual(await one(`select business, client_type, package, notes from clients where id = $1`, [c]),
+    { business: 'Online yoga coaching', client_type: 'diamond', package: null, notes: null });
+  assert.equal((await one(`select count(*)::int n from tasks where client_id = $1`, [c])).n > 0, true, 'tasks are still created');
+  await rejects(as(U.admin, () => q(`select create_client_from_template('Bad Co', $1, ist_today(), p_client_type => 'silver')`, [tplId])), /client_type/);
+  await as(U.mgr1, () => q(`update clients set client_type = 'gold', business = 'Yoga' where id = $1`, [c]));
+  assert.equal((await one(`select client_type from clients where id = $1`, [c])).client_type, 'gold');
+  // The old four-argument call (used by import_client) still works.
+  assert.ok((await as(U.admin, () => one(`select create_client_from_template('Plain Co', $1, ist_today(), $2) as id`, [tplId, U.mgr1]))).id);
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

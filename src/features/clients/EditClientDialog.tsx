@@ -7,22 +7,25 @@ import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTit
 import { Button } from '@/components/ui/Button';
 import { Input, Textarea } from '@/components/ui/Input';
 import { Switch } from '@/components/ui/Switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { FormField } from '@/components/form/FormField';
 import { PersonSelect } from '@/components/form/PersonSelect';
 import { useToast } from '@/components/ui/Toast';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
+import { CLIENT_TYPES } from '@/lib/constants';
 import { managersOf, useProfiles } from '@/features/admin/api';
 import type { ClientDetail } from './ClientDetailPage';
 
 const schema = z.object({
   name: z.string().trim().min(1, 'Client name is required'),
+  business: z.string().trim().min(1, "Describe the client's business").max(2000, 'Keep it under 2000 characters'),
+  client_type: z.string().min(1, 'Choose Gold or Diamond'),
   manager_id: z.string().nullable(),
   contact_name: z.string().trim(),
   phone: z.string().trim(),
   whatsapp: z.string().trim(),
   email: z.union([z.literal(''), z.string().trim().email('Enter a valid email')]),
-  package: z.string().trim(),
   notes: z.string().trim(),
   reminders_enabled: z.boolean(),
 });
@@ -55,12 +58,13 @@ export function EditClientDialog({
     const c = latest.current;
     reset({
       name: c.name,
+      business: c.business ?? '',
+      client_type: c.client_type ?? '',
       manager_id: c.manager_id,
       contact_name: c.contact_name ?? '',
       phone: c.phone ?? '',
       whatsapp: c.whatsapp ?? '',
       email: c.email ?? '',
-      package: c.package ?? '',
       notes: c.notes ?? '',
       reminders_enabled: c.reminders_enabled,
     });
@@ -72,12 +76,13 @@ export function EditClientDialog({
         .from('clients')
         .update({
           name: v.name,
+          business: v.business,
+          client_type: v.client_type,
           manager_id: v.manager_id,
           contact_name: v.contact_name || null,
           phone: v.phone || null,
           whatsapp: v.whatsapp || null,
           email: v.email || null,
-          package: v.package || null,
           notes: v.notes || null,
           reminders_enabled: v.reminders_enabled,
         })
@@ -105,6 +110,29 @@ export function EditClientDialog({
             <FormField label="Client name" htmlFor="ec-name" error={errors.name?.message} required>
               <Input id="ec-name" {...register('name')} />
             </FormField>
+            <FormField label="Client business" htmlFor="ec-business" error={errors.business?.message} required>
+              <Textarea id="ec-business" rows={2} {...register('business')} />
+            </FormField>
+            <FormField label="Client type" htmlFor="ec-type" error={errors.client_type?.message} required>
+              <Controller
+                control={control}
+                name="client_type"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger id="ec-type">
+                      <SelectValue placeholder="Choose Gold or Diamond" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {CLIENT_TYPES.map((t) => (
+                        <SelectItem key={t.value} value={t.value}>
+                          {t.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </FormField>
             <FormField label="Manager" htmlFor="ec-manager">
               <Controller
                 control={control}
@@ -128,10 +156,7 @@ export function EditClientDialog({
                 <Input id="ec-wa" type="tel" {...register('whatsapp')} />
               </FormField>
             </div>
-            <FormField label="Package" htmlFor="ec-package">
-              <Input id="ec-package" {...register('package')} />
-            </FormField>
-            <FormField label="Notes" htmlFor="ec-notes">
+            <FormField label="Client brief" htmlFor="ec-notes">
               <Textarea id="ec-notes" rows={3} {...register('notes')} />
             </FormField>
             <Controller

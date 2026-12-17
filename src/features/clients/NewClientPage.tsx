@@ -11,27 +11,27 @@ import { Input, Textarea } from '@/components/ui/Input';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { FormField } from '@/components/form/FormField';
-import { PersonSelect } from '@/components/form/PersonSelect';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDate, istTodayISO } from '@/lib/dates';
-import { managersOf, useDepartments, useProfiles } from '@/features/admin/api';
+import { useDepartments, useProfiles } from '@/features/admin/api';
 import { useTemplate, useTemplates } from '@/features/templates/api';
+import { CLIENT_TYPES } from '@/lib/constants';
 import { useSchedulePreview } from './api';
 
 const optional = z.string().trim();
 const schema = z.object({
   name: z.string().trim().min(1, 'Client name is required'),
+  business: z.string().trim().min(1, "Describe the client's business").max(2000, 'Keep it under 2000 characters'),
   template_id: z.string().min(1, 'Choose a service'),
   onboarding_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose the onboarding date'),
-  manager_id: z.string().nullable(),
   contact_name: optional,
   phone: optional,
   whatsapp: optional,
   email: z.union([z.literal(''), z.string().trim().email('Enter a valid email')]),
-  package: optional,
+  client_type: z.string().min(1, 'Choose Gold or Diamond'),
   notes: optional,
 });
 type FormValues = z.infer<typeof schema>;
@@ -57,14 +57,14 @@ export function NewClientPage() {
     resolver: zodResolver(schema),
     defaultValues: {
       name: '',
+      business: '',
       template_id: '',
       onboarding_date: istTodayISO(),
-      manager_id: profile?.id ?? null,
       contact_name: '',
       phone: '',
       whatsapp: '',
       email: '',
-      package: '',
+      client_type: '',
       notes: '',
     },
   });
@@ -115,13 +115,15 @@ export function NewClientPage() {
         p_name: v.name,
         p_template_id: v.template_id,
         p_onboarding_date: v.onboarding_date,
-        p_manager_id: v.manager_id ?? undefined,
+        // The person adding the client manages it (the old form's default); Edit client can change it.
+        p_manager_id: profile?.id,
         p_contact_name: v.contact_name || undefined,
         p_phone: v.phone || undefined,
         p_whatsapp: v.whatsapp || undefined,
         p_email: v.email || undefined,
-        p_package: v.package || undefined,
         p_notes: v.notes || undefined,
+        p_business: v.business,
+        p_client_type: v.client_type,
       });
       if (error) throw new Error(errorMessage(error));
       return data;
@@ -152,9 +154,17 @@ export function NewClientPage() {
               <FormField label="Client name" htmlFor="c-name" error={errors.name?.message} required>
                 <Input id="c-name" autoFocus placeholder="e.g. Bulls Edge" {...register('name')} />
               </FormField>
+              <FormField label="Client business" htmlFor="c-business" error={errors.business?.message} required>
+                <Textarea
+                  id="c-business"
+                  rows={2}
+                  placeholder="What the client's business is, e.g. Online stock market training"
+                  {...register('business')}
+                />
+              </FormField>
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <FormField label="Service" htmlFor="c-template" error={errors.template_id?.message} required>
+                <FormField label="Service opt for" htmlFor="c-template" error={errors.template_id?.message} required>
                   <Controller
                     control={control}
                     name="template_id"
@@ -175,32 +185,16 @@ export function NewClientPage() {
                   />
                 </FormField>
                 <FormField
-                  label="Onboarding date (Day 0)"
+                  label="Onboarding date"
                   htmlFor="c-date"
                   error={errors.onboarding_date?.message}
-                  hint={day0 && day0 !== onboardingDate ? `Not a working day: Day 0 moves to ${formatDate(day0, 'EEE dd-MM-yy')}` : undefined}
+                  hint={day0 && day0 !== onboardingDate ? `Not a working day: onboarding moves to ${formatDate(day0, 'EEE dd-MM-yy')}` : undefined}
                   required
                 >
                   <Input id="c-date" type="date" {...register('onboarding_date')} />
                 </FormField>
               </div>
 
-              <FormField label="Manager" htmlFor="c-manager" hint="Approves reviews and runs this client.">
-                <Controller
-                  control={control}
-                  name="manager_id"
-                  render={({ field }) => (
-                    <PersonSelect
-                      id="c-manager"
-                      people={managersOf(profiles.data)}
-                      value={field.value}
-                      onChange={field.onChange}
-                      noneLabel="No manager yet"
-                      showRole
-                    />
-                  )}
-                />
-              </FormField>
 
               <div className="border-t border-graphite-800 pt-4">
                 <p className="mb-3 text-sm font-medium text-graphite-200">Client contact</p>
@@ -228,12 +222,35 @@ export function NewClientPage() {
                       </Button>
                     </div>
                   </FormField>
-                  <FormField label="Package" htmlFor="c-package" className="sm:col-span-2">
-                    <Input id="c-package" placeholder="e.g. Gold, ₹1,50,000" {...register('package')} />
+                  <FormField
+                    label="Client type"
+                    htmlFor="c-type"
+                    error={errors.client_type?.message}
+                    className="sm:col-span-2"
+                    required
+                  >
+                    <Controller
+                      control={control}
+                      name="client_type"
+                      render={({ field }) => (
+                        <Select value={field.value} onValueChange={field.onChange}>
+                          <SelectTrigger id="c-type">
+                            <SelectValue placeholder="Choose Gold or Diamond" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {CLIENT_TYPES.map((t) => (
+                              <SelectItem key={t.value} value={t.value}>
+                                {t.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </FormField>
                 </div>
               </div>
-              <FormField label="Notes" htmlFor="c-notes">
+              <FormField label="Client brief" htmlFor="c-notes">
                 <Textarea id="c-notes" rows={3} {...register('notes')} />
               </FormField>
             </form>

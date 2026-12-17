@@ -29,7 +29,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDate, formatDateTime } from '@/lib/dates';
-import { LIFECYCLE_META, type ClientLifecycle } from '@/lib/constants';
+import { LIFECYCLE_META, clientTypeLabel, type ClientLifecycle } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import { useProfiles } from '@/features/admin/api';
 import { CommentsPanel } from '@/features/collab/CommentsPanel';
@@ -230,7 +230,9 @@ export function ClientDetailPage() {
             sub={c.original_launch_date && c.original_launch_date !== c.launch_date ? `Planned ${formatDate(c.original_launch_date)}` : undefined}
           />
           <Fact icon={UserRound} label="Manager" value={c.manager?.full_name || c.manager?.email || 'None'} />
-          <Fact icon={Users} label="Package" value={c.package || '—'} />
+          <Fact icon={Users} label="Client type" value={clientTypeLabel(c.client_type) ?? '—'} />
+          {/* Free-text package from before client types; shown only where one was saved. */}
+          {c.package && <Fact icon={Users} label="Package" value={c.package} />}
           <Fact icon={UserRound} label="Contact" value={c.contact_name || '—'} />
           <div>
             <dt className="text-xs text-graphite-500">Reach them</dt>
@@ -260,7 +262,22 @@ export function ClientDetailPage() {
             </dd>
           </div>
         </dl>
-        {c.notes && <p className="mt-4 whitespace-pre-wrap border-t border-graphite-800 pt-4 text-sm text-graphite-300">{c.notes}</p>}
+        {(c.business || c.notes) && (
+          <div className="mt-4 space-y-3 border-t border-graphite-800 pt-4 text-sm">
+            {c.business && (
+              <div>
+                <p className="text-xs text-graphite-500">Business</p>
+                <p className="mt-0.5 whitespace-pre-wrap text-graphite-200">{c.business}</p>
+              </div>
+            )}
+            {c.notes && (
+              <div>
+                <p className="text-xs text-graphite-500">Client brief</p>
+                <p className="mt-0.5 whitespace-pre-wrap text-graphite-300">{c.notes}</p>
+              </div>
+            )}
+          </div>
+        )}
       </Card>
 
       <Tabs defaultValue="stages">

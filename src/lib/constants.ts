@@ -155,6 +155,13 @@ export const PRIORITY_META: Record<
 };
 export const PRIORITIES: TaskPriority[] = ['urgent', 'high', 'normal', 'low'];
 
+// Client type (clients.client_type; the database allows only these values).
+export const CLIENT_TYPES = [
+  { value: 'gold', label: 'Gold' },
+  { value: 'diamond', label: 'Diamond' },
+] as const;
+export const clientTypeLabel = (v: string | null | undefined) => CLIENT_TYPES.find((t) => t.value === v)?.label;
+
 // Notification types a user can mute for email (in-app still shows them).
 export const EMAIL_NOTIFICATION_TYPES = [
   { type: 'task_assigned', label: 'Task assigned to me' },

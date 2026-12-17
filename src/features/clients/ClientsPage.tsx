@@ -24,7 +24,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Progress } from '@/components/ui/Progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useAuth } from '@/hooks/useAuth';
-import { LIFECYCLE_META, type ClientLifecycle } from '@/lib/constants';
+import { LIFECYCLE_META, clientTypeLabel, type ClientLifecycle } from '@/lib/constants';
 import { formatDate } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { useProfiles, type Profile } from '@/features/admin/api';
@@ -278,7 +278,7 @@ function ClientCard({
               <h2 className="truncate font-sans text-base font-semibold text-white">{c.name}</h2>
               <p className="truncate text-xs text-graphite-500">
                 {c.service}
-                {c.package && ` · ${c.package}`}
+                {clientTypeLabel(c.client_type) ? ` · ${clientTypeLabel(c.client_type)}` : c.package && ` · ${c.package}`}
               </p>
             </div>
           </div>

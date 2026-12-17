@@ -416,6 +416,8 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          business: string | null;
+          client_type: string | null;
         };
         Insert: {
           id?: string;
@@ -439,6 +441,8 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          business?: string | null;
+          client_type?: string | null;
         };
         Update: {
           id?: string;
@@ -462,6 +466,8 @@ export type Database = {
           created_by?: string | null;
           created_at?: string;
           updated_at?: string;
+          business?: string | null;
+          client_type?: string | null;
         };
         Relationships: [
           {
@@ -1465,6 +1471,8 @@ export type Database = {
           p_email?: string;
           p_package?: string;
           p_notes?: string;
+          p_business?: string;
+          p_client_type?: string;
         };
         Returns: string;
       };

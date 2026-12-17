@@ -297,3 +297,13 @@ The Requests section is now **Request support**; "Request a task" is gone (old t
 - [ ] **Asked of me** → **Accept**: a "Support: <task>" task appears in their My Tasks, on the same client and stage, due on the "Needed by" date, priority from that date, never blocking the stage. You're told it was accepted, and they can now open your task.
 - [ ] **Decline** with an optional reason; you're told, and no task is created.
 - [ ] **Sent by me**: withdraw a pending request. **Answered**: what you accepted or declined. Managers/admins also get a **Team** tab with requests on tasks they manage.
+
+## Client type and business (17-12-2026)
+
+Run `supabase/setup/update_after_20261217001900.sql` in the SQL Editor first.
+
+### W20. Add / Edit client
+- [ ] Add Client: **Client business** (required) sits under the client name; **Service opt for** replaces "Service"; **Onboarding date** (no "Day 0"); **Client type** (Gold / Diamond, required) replaces Package; **Client brief** replaces Notes. There is no Manager field: whoever adds the client manages it (change it later in Edit client).
+- [ ] Edit client (client page) has the same fields. Saving an older client asks for its business and type once.
+- [ ] Client page shows Client type, plus Business and Client brief under the facts. An old free-text Package still shows if one was saved. Client cards show the service · type.
+- [ ] Clients imported from a CSV (Admin › Import) still work; they get no type or business until edited.
