@@ -1,6 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Plus, Rocket, Search, Sparkles, TrendingUp, Users } from 'lucide-react';
+import {
+  Clapperboard,
+  Code2,
+  FileText,
+  Gift,
+  Plus,
+  Rocket,
+  Search,
+  Settings2,
+  Sparkles,
+  Target,
+  TrendingUp,
+  Users,
+} from 'lucide-react';
 import { PageHeader, EmptyState, SkeletonCard } from '@/components/brand';
 import { AvatarStack, CountPill, StatTile } from '@/components/cards';
 import { personName } from '@/components/cards/people';
@@ -26,6 +39,27 @@ import {
 } from './api';
 
 const ALL = '__all__';
+const POST = 'post';
+
+// One card per launch stage (by position, so a renamed stage keeps its card) plus Post-launch.
+const STAGE_CARDS = [
+  { key: '1', label: 'Onboarding', icon: Sparkles },
+  { key: '2', label: 'Niche Problems', icon: Target },
+  { key: '3', label: 'Offer Creation', icon: Gift },
+  { key: '4', label: 'Landing Page VSL Content Ads Script', icon: FileText },
+  { key: '5', label: 'Tech', icon: Code2 },
+  { key: '6', label: 'VSL Shoot & Ads Edit', icon: Clapperboard },
+  { key: '7', label: 'Campaign Setup', icon: Settings2 },
+  { key: '8', label: 'Ads Launch', icon: Rocket },
+  { key: POST, label: 'Post-launch', icon: TrendingUp },
+] as const;
+
+// Where a client is now: its first launch stage not done yet, or Post-launch once all are done.
+function stageKey(c: ClientRow): string | null {
+  const now = currentStage(c.client_stages);
+  if (now) return String(now.position);
+  return c.client_stages.some((s) => !s.is_post_launch) ? POST : null;
+}
 
 export function ClientsPage() {
   const { role, profile } = useAuth();
@@ -36,7 +70,7 @@ export function ClientsPage() {
   const [lifecycle, setLifecycle] = useState<string>(ALL);
   const [service, setService] = useState<string>(ALL);
   const [mine, setMine] = useState(false);
-  const [delayed, setDelayed] = useState(false);
+  const [stage, setStage] = useState<string>(ALL);
   const [assignFor, setAssignFor] = useState<ClientRow | null>(null);
   const canAdd = role === 'admin' || role === 'manager';
   const canManage = (c: ClientRow) =>
@@ -45,18 +79,25 @@ export function ClientsPage() {
   const rows = useMemo(() => clients.data ?? [], [clients.data]);
   const services = useMemo(() => [...new Set(rows.map((c) => c.service))].sort(), [rows]);
   const byId = useMemo(() => new Map((people.data ?? []).map((p) => [p.id, p])), [people.data]);
-  const count = (l: ClientLifecycle) => rows.filter((c) => c.lifecycle === l).length;
+  const stageCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of rows) {
+      const k = stageKey(c);
+      if (k) m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return m;
+  }, [rows]);
 
   const visible = rows.filter((c) => {
     if (lifecycle !== ALL && c.lifecycle !== lifecycle) return false;
     if (service !== ALL && c.service !== service) return false;
     if (mine && c.manager_id !== profile?.id) return false;
-    if (delayed && c.delay_days <= 0) return false;
+    if (stage !== ALL && stageKey(c) !== stage) return false;
     const q = search.trim().toLowerCase();
     return !q || c.name.toLowerCase().includes(q) || (c.contact_name ?? '').toLowerCase().includes(q);
   });
 
-  const toggleLifecycle = (l: ClientLifecycle) => setLifecycle((cur) => (cur === l ? ALL : l));
+  const toggleStage = (k: string) => setStage((cur) => (cur === k ? ALL : k));
 
   return (
     <div className="animate-fade-in">
@@ -81,44 +122,20 @@ export function ClientsPage() {
             label="All clients"
             value={rows.length}
             icon={Users}
-            active={lifecycle === ALL && !delayed}
-            onClick={() => {
-              setLifecycle(ALL);
-              setDelayed(false);
-            }}
+            active={stage === ALL}
+            onClick={() => setStage(ALL)}
           />
-          <StatTile
-            label="Onboarding"
-            value={count('onboarding')}
-            icon={Sparkles}
-            tone="muted"
-            active={lifecycle === 'onboarding'}
-            onClick={() => toggleLifecycle('onboarding')}
-          />
-          <StatTile
-            label="Active"
-            value={count('active')}
-            icon={TrendingUp}
-            tone="success"
-            active={lifecycle === 'active'}
-            onClick={() => toggleLifecycle('active')}
-          />
-          <StatTile
-            label="Launched"
-            value={count('launched')}
-            icon={Rocket}
-            tone="gold"
-            active={lifecycle === 'launched'}
-            onClick={() => toggleLifecycle('launched')}
-          />
-          <StatTile
-            label="Delayed"
-            value={rows.filter((c) => c.delay_days > 0).length}
-            icon={AlertTriangle}
-            tone="crimson"
-            active={delayed}
-            onClick={() => setDelayed((d) => !d)}
-          />
+          {STAGE_CARDS.map((card) => (
+            <StatTile
+              key={card.key}
+              label={card.label}
+              value={stageCounts.get(card.key) ?? 0}
+              icon={card.icon}
+              tone={card.key === POST ? 'success' : 'muted'}
+              active={stage === card.key}
+              onClick={() => toggleStage(card.key)}
+            />
+          ))}
         </div>
       )}
 

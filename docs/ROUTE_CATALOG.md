@@ -279,3 +279,9 @@ No database update. The row of tabs under the cards is gone; the 8 cards are the
 - [ ] **Due soon**: due tomorrow or the day after. **Due today** and **Overdue** as before. Tasks waiting on the client or in review are not counted by date in these three.
 - [ ] **Closed**: Done, Skipped and Cancelled, all time by default. With Closed selected a **Closed:** filter appears (all time / 7 / 30 / 90 days); the card shows the exact count and the list the newest 200.
 - [ ] Search, client and sort work in every view.
+
+### W18. Clients stage cards
+No database update. The cards are now All clients plus one per launch stage (Onboarding, Niche Problems, Offer Creation, Landing Page VSL Content Ads Script, Tech, VSL Shoot & Ads Edit, Campaign Setup, Ads Launch) and Post-launch.
+- [ ] Each client counts under its current stage: the first launch stage not Done (same as "Stage N of 8" on its card). With all launch stages Done it counts under Post-launch.
+- [ ] Clicking a card shows only those clients; clicking it again (or All clients) shows everyone. The status, service, My clients and search filters still apply on top.
+- [ ] Stages are matched by their number (1–8), so a renamed stage keeps its card.
