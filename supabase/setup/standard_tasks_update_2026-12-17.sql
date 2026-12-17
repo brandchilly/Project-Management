@@ -148,10 +148,10 @@ commit;
 
 -- Result to check: every standard task with its department and who new clients' copies go to.
 select t.name as service, s.position as stage, tt.task_no, tt.title, d.name as department,
-       coalesce(p.full_name, '(unassigned)') as new_clients_get
+       coalesce(p.full_name, '(no default person)') as default_person
 from public.template_tasks tt
 join public.template_stages s on s.id = tt.template_stage_id
 join public.templates t on t.id = s.template_id
 left join public.departments d on d.id = tt.department_id
-left join public.profiles p on p.id = private.department_assignee(tt.department_id)
+left join public.profiles p on p.id = d.default_user_id
 order by t.name, s.position, tt.position;
