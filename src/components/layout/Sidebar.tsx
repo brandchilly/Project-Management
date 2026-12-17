@@ -16,6 +16,10 @@ interface SidebarProps {
   onSignOut: () => void;
 }
 
+// Shown once the rail is expanded (hover, or keyboard focus inside it; a mouse click does not keep it open).
+const SHOW = 'opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-has-[:focus-visible]:opacity-100';
+
+// Desktop menu: a slim icon rail that slides open over the page on hover or keyboard focus.
 export function Sidebar({
   role,
   userName,
@@ -28,12 +32,13 @@ export function Sidebar({
   const items = navItemsForRole(role);
 
   return (
-    <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-64 flex-col border-r border-graphite-800 bg-ink-200 z-30">
-      <div className="px-5 py-5">
-        <BrandLogo size="sm" />
+    <aside className="group hidden lg:flex fixed left-0 top-0 z-30 h-screen w-16 flex-col overflow-x-hidden border-r border-graphite-800 bg-ink-200 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-2xl">
+      <div className="relative h-[76px] shrink-0 px-4 py-5">
+        <BrandLogo size="sm" showWordmark={false} className="transition-opacity duration-150 group-hover:opacity-0 group-has-[:focus-visible]:opacity-0" />
+        <BrandLogo size="sm" className={cn('absolute left-5 top-5', SHOW)} />
       </div>
       <Separator />
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 space-y-1 overflow-y-auto overflow-x-hidden px-3 py-4">
         {items.map((item) => {
           const isActive =
             location.pathname === item.to ||
@@ -50,20 +55,30 @@ export function Sidebar({
             <NavLink
               key={item.to}
               to={item.to}
+              title={item.label}
               className={({ isActive: linkActive }) =>
                 cn(
-                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
+                  'flex items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium transition-colors duration-200',
                   linkActive || isActive
                     ? 'bg-crimson-600/10 text-crimson-400 shadow-[inset_0_0_0_1px_rgba(217,4,41,0.2)]'
                     : 'text-graphite-300 hover:bg-graphite-800 hover:text-white'
                 )
               }
             >
-              <item.icon className="h-[18px] w-[18px] shrink-0" />
-              <span className="flex-1">{item.label}</span>
+              <span className="relative shrink-0">
+                <item.icon className="h-[18px] w-[18px]" />
+                {/* Collapsed: a dot on the icon stands in for the count. */}
+                {badge > 0 && (
+                  <span
+                    className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-crimson-600 transition-opacity group-hover:opacity-0 group-has-[:focus-visible]:opacity-0"
+                    aria-hidden
+                  />
+                )}
+              </span>
+              <span className={cn('flex-1', SHOW)}>{item.label}</span>
               {badge > 0 && (
                 <span
-                  className="rounded-full bg-crimson-600 px-1.5 text-[11px] font-bold leading-5 text-white"
+                  className={cn('rounded-full bg-crimson-600 px-1.5 text-[11px] font-bold leading-5 text-white', SHOW)}
                   aria-label={`${badge} unread`}
                 >
                   {badge > 99 ? '99+' : badge}
@@ -78,21 +93,23 @@ export function Sidebar({
         <div className="flex items-center gap-1 rounded-xl">
           <NavLink
             to="/account"
-            className="flex flex-1 min-w-0 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-graphite-800"
+            title="My account"
+            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-2 transition-colors hover:bg-graphite-800"
           >
-            <Avatar className="h-8 w-8">
+            <Avatar className="h-8 w-8 shrink-0">
               <AvatarFallback className="bg-graphite-700 text-xs font-medium text-white">
                 {userName.slice(0, 2).toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">{userName}</p>
-              <p className="text-xs text-graphite-400 capitalize">{role}</p>
+            <div className={cn('min-w-0 flex-1', SHOW)}>
+              <p className="truncate text-sm font-medium text-white">{userName}</p>
+              <p className="text-xs capitalize text-graphite-400">{role}</p>
             </div>
           </NavLink>
           <button
             onClick={onSignOut}
-            className="p-2 rounded-lg text-graphite-400 hover:bg-graphite-800 hover:text-white transition-colors"
+            // Not just invisible: removed until the rail is open, so a tap on the avatar can't sign out.
+            className="hidden shrink-0 rounded-lg p-2 text-graphite-400 hover:bg-graphite-800 hover:text-white group-hover:inline-flex group-has-[:focus-visible]:inline-flex"
             aria-label="Sign out"
           >
             <LogOut className="h-4 w-4" />

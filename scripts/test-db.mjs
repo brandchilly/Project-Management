@@ -1118,6 +1118,31 @@ await test('client type and business: saved on create, editable by the manager, 
   assert.ok((await as(U.admin, () => one(`select create_client_from_template('Plain Co', $1, ist_today(), $2) as id`, [tplId, U.mgr1]))).id);
 });
 
+await test('new client tasks: department default person, else its only active member, else unassigned', async () => {
+  const mk = async (name) => (await one(`insert into departments (name, position) values ($1, 50) returning id`, [name])).id;
+  const solo = await mk('Solo Dept');
+  const pair = await mk('Pair Dept');
+  await q(`insert into department_members (department_id, user_id) values ($1, $2), ($3, $2), ($3, $4)`, [solo, U.am, pair, U.copy]);
+  const who = async (d) => (await one(`select private.department_assignee($1) as id`, [d])).id;
+  assert.equal(await who(solo), U.am, 'the only member');
+  assert.equal(await who(pair), null, 'two members and no default: unassigned');
+  await q(`update departments set default_user_id = $2 where id = $1`, [pair, U.copy]);
+  assert.equal(await who(pair), U.copy, 'the default person wins');
+  // An inactive member doesn't count: one active member left means that member.
+  await addUser('00000000-0000-0000-0000-0000000000c1', 'gone@bc.test', 'member', 'Gone Member');
+  await q(`update profiles set is_active = false where id = '00000000-0000-0000-0000-0000000000c1'`);
+  await q(`insert into department_members (department_id, user_id) values ($1, '00000000-0000-0000-0000-0000000000c1')`, [solo]);
+  assert.equal(await who(solo), U.am);
+
+  // Through client creation: a template task of the solo department goes to its member.
+  const tt = await one(`select tt.id, tt.department_id from template_tasks tt join template_stages s on s.id = tt.template_stage_id
+    where s.template_id = $1 and tt.task_no = 9`, [tplId]);
+  await q(`update template_tasks set department_id = $2 where id = $1`, [tt.id, solo]);
+  const c = (await as(U.admin, () => one(`select create_client_from_template('Solo Co', $1, ist_today(), $2) as id`, [tplId, U.mgr1]))).id;
+  assert.equal((await one(`select assignee_id from tasks where client_id = $1 and task_no = 9`, [c])).assignee_id, U.am);
+  await q(`update template_tasks set department_id = $2 where id = $1`, [tt.id, tt.department_id]);
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

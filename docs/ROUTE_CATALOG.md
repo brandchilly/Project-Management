@@ -307,3 +307,12 @@ Run `supabase/setup/update_after_20261217001900.sql` in the SQL Editor first.
 - [ ] Edit client (client page) has the same fields. Saving an older client asks for its business and type once.
 - [ ] Client page shows Client type, plus Business and Client brief under the facts. An old free-text Package still shows if one was saved. Client cards show the service · type.
 - [ ] Clients imported from a CSV (Admin › Import) still work; they get no type or business until edited.
+
+## Departments get the tasks (17-12-2026)
+
+Run `supabase/setup/department_mapping_2026-12-17.sql` (once) and `supabase/setup/update_after_20261217002000.sql` in the SQL Editor.
+
+### W21. Who gets a new client's tasks
+- [ ] Standard tasks: Foundation (onboarding sheet, call, 4 access requests, client photos), Content (brainstorming, offer, LP copy, VSL script, ads scripts), Tech (LP/Forms, CRM), Media (shoot, brand colours, still graphics), Editor (VSL edit, ads editing), Advertising (campaign setup, launch, weekly and monthly reviews). Client Testimonials stays with Account Manager.
+- [ ] Add Client › Who gets the tasks: each department shows its default person; with no default and exactly one active member, that member; otherwise Unassigned. Creating the client assigns the same people.
+- [ ] Existing clients' open tasks moved department; nobody's assignment changed.

@@ -166,19 +166,20 @@ export function BoardPage() {
         </div>
       ) : (
         <div className="-mx-4 overflow-x-auto rounded-none border-y border-graphite-800 bg-ink-100 lg:mx-0 lg:rounded-2xl lg:border">
-          <table className="w-full border-separate border-spacing-0 text-left">
+          {/* Desktop: fixed layout so all stages share the width and nothing scrolls sideways. Phones keep the scroll. */}
+          <table className="w-full border-separate border-spacing-0 text-left lg:table-fixed">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 min-w-[11rem] border-b border-r border-graphite-800 bg-ink-100 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-graphite-400">
+                <th className="sticky left-0 z-10 min-w-[11rem] border-b border-r border-graphite-800 bg-ink-100 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-graphite-400 lg:w-36 lg:min-w-0 xl:w-44">
                   Client
                 </th>
                 {columns.map(([pos, name]) => (
-                  <th key={pos} className="min-w-[7.5rem] border-b border-graphite-800 px-2 py-3 align-bottom text-[11px] font-medium leading-tight text-graphite-400">
+                  <th key={pos} className="min-w-[7.5rem] break-words border-b border-graphite-800 px-2 py-3 align-bottom text-[11px] font-medium leading-tight text-graphite-400 lg:min-w-0">
                     <span className="block text-graphite-600">{pos}</span>
                     {name}
                   </th>
                 ))}
-                <th className="min-w-[7.5rem] border-b border-graphite-800 px-2 py-3 align-bottom text-[11px] font-medium text-graphite-400">
+                <th className="min-w-[7.5rem] border-b border-graphite-800 px-2 py-3 align-bottom text-[11px] font-medium text-graphite-400 lg:min-w-0">
                   Post-launch
                 </th>
               </tr>
@@ -195,7 +196,7 @@ export function BoardPage() {
                 return (
                   <tr key={c.id} className="group">
                     <th className="sticky left-0 z-10 border-b border-r border-graphite-800 bg-ink-100 px-3 py-2.5 align-top font-normal group-hover:bg-ink-50">
-                      <Link to={`/clients/${c.id}`} className="block max-w-[10rem] truncate text-sm font-medium text-white hover:text-crimson-300">
+                      <Link to={`/clients/${c.id}`} title={c.name} className="block max-w-[10rem] truncate text-sm font-medium text-white hover:text-crimson-300">
                         {c.name}
                       </Link>
                       <p className="truncate text-[11px] text-graphite-500">{c.manager?.full_name || 'No manager'}</p>
@@ -230,16 +231,16 @@ export function BoardPage() {
                             disabled={!cell}
                             onClick={() => cell && setDrawer({ client: c, cell })}
                             className={cn(
-                              'flex min-h-[3.25rem] w-full flex-col justify-center rounded-lg border px-2 py-1.5 text-left transition hover:brightness-125 disabled:cursor-default',
+                              'flex min-h-[3.25rem] w-full min-w-0 flex-col justify-center rounded-lg border px-2 py-1.5 text-left transition hover:brightness-125 disabled:cursor-default',
                               TONE_CLASS[st.tone]
                             )}
                             aria-label={cell ? `${c.name}, ${cell.name}: ${st.label}` : undefined}
                           >
-                            <span className="flex items-center gap-1 text-xs font-semibold">
+                            <span className="flex items-center gap-1 whitespace-nowrap text-xs font-semibold">
                               {st.tone === 'waiting' && <Clock className="h-3 w-3" />}
                               {st.label}
                             </span>
-                            <span className="flex items-center gap-1.5 text-[10px] opacity-80">
+                            <span className="flex flex-wrap items-center gap-x-1.5 text-[10px] opacity-80">
                               {st.sub}
                               {(cell?.review_count ?? 0) > 0 && <ShieldCheck className="h-3 w-3 text-gold-400" aria-label="In review" />}
                               {(cell?.pending_nonblocking_count ?? 0) > 0 && (

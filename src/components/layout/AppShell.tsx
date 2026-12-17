@@ -32,7 +32,7 @@ export function AppShell({ role, userName, onSignOut }: AppShellProps) {
 
         <Sidebar role={role} userName={userName} unreadCount={unreadCount} chatUnread={chatUnread} requestsPending={requestsPending} onSignOut={onSignOut} />
 
-        <div className="lg:pl-64 relative">
+        <div className="lg:pl-16 relative">
           <main className="min-h-screen px-4 py-6 pb-24 lg:pb-8 lg:px-8 max-w-7xl mx-auto">
             <Outlet />
           </main>

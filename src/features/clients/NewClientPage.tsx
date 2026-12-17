@@ -85,7 +85,8 @@ export function NewClientPage() {
   const day0 = preview.data?.[0]?.start_date;
   const launch = preview.data?.filter((s) => !s.is_post_launch).slice(-1)[0]?.due_date;
 
-  // Who will get the template's tasks, from each department's default person.
+  // Who will get the template's tasks: the department's default person, else its only active member
+  // (same rule as private.department_assignee in the database).
   const assignment = useMemo(() => {
     const people = new Map((profiles.data ?? []).map((p) => [p.id, p]));
     const counts = new Map<string | null, number>();
@@ -98,12 +99,14 @@ export function NewClientPage() {
     const rows = (departments.data ?? [])
       .filter((d) => counts.has(d.id))
       .map((d) => {
-        const person = d.default_user_id ? people.get(d.default_user_id) : undefined;
+        const byDefault = d.default_user_id ? people.get(d.default_user_id) : undefined;
+        const active = d.department_members.map((m) => people.get(m.user_id)).filter((p) => p?.is_active);
+        const person = byDefault?.is_active ? byDefault : active.length === 1 ? active[0] : undefined;
         return {
           id: d.id,
           department: d.name,
           tasks: counts.get(d.id)!,
-          person: person?.is_active ? person.full_name || person.email : null,
+          person: person ? person.full_name || person.email : null,
         };
       });
     return { rows, unassignedTasks: (counts.get(null) ?? 0) + rows.filter((r) => !r.person).reduce((n, r) => n + r.tasks, 0) };
