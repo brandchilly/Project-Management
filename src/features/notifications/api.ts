@@ -76,7 +76,8 @@ export function useRealtimeSync() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
-        () => queue(queryKeys.notifications)
+        // Support requests arrive with a notification, so refresh them too.
+        () => queue(queryKeys.notifications, queryKeys.supportRequests)
       )
       .subscribe();
 

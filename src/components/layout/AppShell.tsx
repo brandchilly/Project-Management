@@ -6,7 +6,7 @@ import { TaskDrawerProvider } from '@/features/tasks/TaskDrawer';
 import { useRealtimeSync, useUnreadCount } from '@/features/notifications/api';
 import { useChatRealtime, useChatUnread } from '@/features/chat/api';
 import { ChatPresenceProvider } from '@/features/chat/ChatPresenceProvider';
-import { usePendingRequestCount } from '@/features/requests/api';
+import { usePendingSupportCount } from '@/features/requests/api';
 
 interface AppShellProps {
   role: UserRole | null;
@@ -20,7 +20,7 @@ export function AppShell({ role, userName, onSignOut }: AppShellProps) {
   const unreadCount = unread.data ?? 0;
   useChatRealtime();
   const chatUnread = useChatUnread();
-  const requestsPending = usePendingRequestCount(role === 'admin' || role === 'manager').data ?? 0;
+  const requestsPending = usePendingSupportCount().data ?? 0;
 
   return (
     <TaskDrawerProvider>

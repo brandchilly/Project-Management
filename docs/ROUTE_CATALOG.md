@@ -285,3 +285,15 @@ No database update. The cards are now All clients plus one per launch stage (Onb
 - [ ] Each client counts under its current stage: the first launch stage not Done (same as "Stage N of 8" on its card). With all launch stages Done it counts under Post-launch.
 - [ ] Clicking a card shows only those clients; clicking it again (or All clients) shows everyone. The status, service, My clients and search filters still apply on top.
 - [ ] Stages are matched by their number (1–8), so a renamed stage keeps its card.
+
+## Request support (17-12-2026)
+
+Run `supabase/setup/update_after_20261216001800.sql` in the SQL Editor first.
+
+### W19. Support requests
+The Requests section is now **Request support**; "Request a task" is gone (old task requests stay in the database, unseen).
+- [ ] **Request support** (button on the page): pick one of your open tasks, the person to ask, what help you need and an optional "Needed by" date. You can't ask yourself, use a past date, or ask the same person twice for the same task while it's pending.
+- [ ] The person asked gets an alert and a badge on **Request support**, plus a banner on My Tasks. Your reporting manager gets an info alert.
+- [ ] **Asked of me** → **Accept**: a "Support: <task>" task appears in their My Tasks, on the same client and stage, due on the "Needed by" date, priority from that date, never blocking the stage. You're told it was accepted, and they can now open your task.
+- [ ] **Decline** with an optional reason; you're told, and no task is created.
+- [ ] **Sent by me**: withdraw a pending request. **Answered**: what you accepted or declined. Managers/admins also get a **Team** tab with requests on tasks they manage.

@@ -868,6 +868,80 @@ export type Database = {
           },
         ];
       };
+      support_requests: {
+        Row: {
+          id: string;
+          task_id: string;
+          requested_by: string;
+          helper_id: string;
+          message: string;
+          due_date: string | null;
+          status: string;
+          decided_at: string | null;
+          decision_note: string | null;
+          support_task_id: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          task_id: string;
+          requested_by?: string;
+          helper_id: string;
+          message: string;
+          due_date?: string | null;
+          status?: string;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          support_task_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          task_id?: string;
+          requested_by?: string;
+          helper_id?: string;
+          message?: string;
+          due_date?: string | null;
+          status?: string;
+          decided_at?: string | null;
+          decision_note?: string | null;
+          support_task_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'support_requests_helper_id_fkey';
+            columns: ['helper_id'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'support_requests_requested_by_fkey';
+            columns: ['requested_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'support_requests_support_task_id_fkey';
+            columns: ['support_task_id'];
+            isOneToOne: false;
+            referencedRelation: 'tasks';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'support_requests_task_id_fkey';
+            columns: ['task_id'];
+            isOneToOne: false;
+            referencedRelation: 'tasks';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       task_checklist_items: {
         Row: {
           id: string;
@@ -1419,6 +1493,14 @@ export type Database = {
         };
         Returns: string;
       };
+      decide_support_request: {
+        Args: {
+          p_request_id: string;
+          p_accept: boolean;
+          p_note?: string;
+        };
+        Returns: string;
+      };
       decide_task_request: {
         Args: {
           p_request_id: string;
@@ -1484,6 +1566,27 @@ export type Database = {
           p_conversation_id: string;
         };
         Returns: undefined;
+      };
+      list_support_requests: {
+        Args: never;
+        Returns: {
+          id: string;
+          task_id: string;
+          task_title: string;
+          client_id: string;
+          client_name: string;
+          requested_by: string;
+          requester_name: string;
+          helper_id: string;
+          helper_name: string;
+          message: string;
+          due_date: string;
+          status: string;
+          decided_at: string;
+          decision_note: string;
+          support_task_id: string;
+          created_at: string;
+        }[];
       };
       mark_chat_read: {
         Args: {
@@ -1561,6 +1664,15 @@ export type Database = {
       start_direct_chat: {
         Args: {
           p_user_id: string;
+        };
+        Returns: string;
+      };
+      submit_support_request: {
+        Args: {
+          p_task_id: string;
+          p_helper_id: string;
+          p_message: string;
+          p_due_date?: string;
         };
         Returns: string;
       };

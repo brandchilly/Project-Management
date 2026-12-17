@@ -1048,6 +1048,62 @@ await test('fresh start: old unassigned tasks stay out of the overdue summary an
   assert.ok(await waitingFor(), 'its client wait days now count');
 });
 
+await test('support requests: ask on your own task, the person asked answers, accepting creates a linked task', async () => {
+  const c = (await as(U.admin, () => one(`select create_client_from_template('Support Co', $1, ist_today() - 5, $2) as id`, [tplId, U.mgr1]))).id;
+  const stage = await one(`select id, status from client_stages where client_id = $1 and position = 3`, [c]);
+  const mine = (await as(U.mgr1, () => one(
+    `select (create_custom_task('Write hooks', $1, $2, null, $3, ist_today() + 5)).id as id`, [c, stage.id, U.copy]))).id;
+  await q(`delete from notifications where type like 'support_request%'`);
+
+  await rejects(as(U.am, () => q(`select submit_support_request($1, $2, 'help')`, [mine, U.outsider])), /your own tasks/);
+  await rejects(as(U.copy, () => q(`select submit_support_request($1, $2, 'help')`, [mine, U.copy])), /someone else/);
+  await rejects(as(U.copy, () => q(`select submit_support_request($1, $2, '  ')`, [mine, U.outsider])), /what help/);
+  await rejects(as(U.copy, () => q(`select submit_support_request($1, $2, 'help', ist_today() - 1)`, [mine, U.outsider])), /later date/);
+
+  const reqId = (await as(U.copy, () => one(
+    `select submit_support_request($1, $2, 'Need 5 hook ideas', ist_today() + 2) as id`, [mine, U.outsider]))).id;
+  await rejects(as(U.copy, () => q(`select submit_support_request($1, $2, 'again')`, [mine, U.outsider])), /already asked/);
+  const notes = await q(`select user_id, type from notifications where type like 'support_request%' order by type`);
+  assert.deepEqual(notes.map((n) => [n.type, n.user_id]), [['support_request', U.outsider], ['support_request_info', U.mgr1]]);
+
+  // The person asked can't read the task yet, but the list shows its title and client.
+  assert.equal((await as(U.outsider, () => q(`select id from tasks where id = $1`, [mine]))).length, 0);
+  const listed = await as(U.outsider, () => q(`select task_title, client_name, requester_name, status from list_support_requests()`));
+  assert.deepEqual(listed, [{ task_title: 'Write hooks', client_name: 'Support Co', requester_name: 'Chirag Copy', status: 'pending' }]);
+  assert.equal((await as(U.am, () => q(`select id from list_support_requests()`))).length, 0, 'others do not see it');
+  assert.equal((await as(U.am, () => q(`select id from support_requests`))).length, 0);
+
+  await rejects(as(U.copy, () => q(`select decide_support_request($1, true)`, [reqId])), /person asked/);
+  await rejects(as(U.copy, () => q(`update support_requests set status = 'accepted' where id = $1 returning id`, [reqId]))
+    .then((rows) => { if (rows.length) throw new Error('allowed'); throw new Error('blocked'); }), /blocked|row-level|permission/);
+
+  const taskId = (await as(U.outsider, () => one(`select decide_support_request($1, true, 'On it') as id`, [reqId]))).id;
+  const t = await one(`select title, client_id, client_stage_id, assignee_id, assigned_by, blocks_stage, is_custom, priority, due_date = ist_today() + 2 as due_ok
+    from tasks where id = $1`, [taskId]);
+  assert.deepEqual(t, { title: 'Support: Write hooks', client_id: c, client_stage_id: stage.id, assignee_id: U.outsider,
+    assigned_by: U.copy, blocks_stage: false, is_custom: true, priority: 'high', due_ok: true });
+  assert.equal((await one(`select status from client_stages where id = $1`, [stage.id])).status, stage.status, 'the stage is untouched');
+  assert.deepEqual(await one(`select status, support_task_id, decision_note from support_requests where id = $1`, [reqId]),
+    { status: 'accepted', support_task_id: taskId, decision_note: 'On it' });
+  assert.ok(await one(`select 1 from notifications where user_id = $1 and type = 'support_request_decided'`, [U.copy]));
+  assert.equal((await as(U.outsider, () => q(`select id from tasks where id = $1`, [mine]))).length, 1, 'now they can open the original task');
+  await rejects(as(U.outsider, () => q(`select decide_support_request($1, false)`, [reqId])), /already accepted/);
+
+  // Declining keeps the note; no task is created.
+  const ask2 = (await as(U.copy, () => one(`select submit_support_request($1, $2, 'Cut a reel') as id`, [mine, U.editor]))).id;
+  assert.equal((await as(U.editor, () => one(`select decide_support_request($1, false, 'Busy this week') as id`, [ask2]))).id, null);
+  assert.deepEqual(await one(`select status, decision_note, support_task_id from support_requests where id = $1`, [ask2]),
+    { status: 'declined', decision_note: 'Busy this week', support_task_id: null });
+
+  // The requester may withdraw only a pending request.
+  const ask3 = (await as(U.copy, () => one(`select submit_support_request($1, $2, 'Review copy') as id`, [mine, U.am]))).id;
+  assert.equal((await as(U.copy, () => q(`delete from support_requests where id = any($1) returning id`, [[ask3, reqId]]))).length, 1);
+
+  // Closed tasks can't get new requests.
+  await as(U.mgr1, () => q(`select set_task_status($1, 'cancelled')`, [mine]));
+  await rejects(as(U.copy, () => q(`select submit_support_request($1, $2, 'late')`, [mine, U.am])), /already closed/);
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

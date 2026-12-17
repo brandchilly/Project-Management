@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CheckCheck,
   Inbox,
+  LifeBuoy,
   MessageCircle,
   MessageSquareWarning,
   MessagesSquare,
@@ -41,6 +42,9 @@ const ICONS: Record<string, { icon: typeof Bell; tone: string }> = {
   task_request: { icon: Inbox, tone: 'text-gold-400' },
   task_request_decided: { icon: CheckCheck, tone: 'text-success-400' },
   schedule_shifted: { icon: TrendingDown, tone: 'text-crimson-400' },
+  support_request: { icon: LifeBuoy, tone: 'text-gold-400' },
+  support_request_info: { icon: LifeBuoy, tone: 'text-graphite-300' },
+  support_request_decided: { icon: CheckCheck, tone: 'text-success-400' },
 };
 
 export function NotificationsPage() {
