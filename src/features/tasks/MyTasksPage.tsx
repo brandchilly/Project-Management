@@ -8,6 +8,8 @@ import {
   ChevronDown,
   CircleDashed,
   Clock,
+  Hourglass,
+  ListTodo,
   PartyPopper,
   Inbox,
   Plus,
@@ -17,12 +19,13 @@ import {
   Timer,
 } from 'lucide-react';
 import { PageHeader, EmptyState, SkeletonCard } from '@/components/brand';
-import { FilterTabs, StatTile } from '@/components/cards';
+import { StatTile } from '@/components/cards';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useAuth } from '@/hooks/useAuth';
 import { PRIORITY_META, isClosed } from '@/lib/constants';
+import { daysFromToday } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { RequestTaskDialog } from '@/features/requests/RequestTaskDialog';
 import { usePendingRequestCount } from '@/features/requests/api';
@@ -31,17 +34,18 @@ import { useTaskDrawer } from './TaskDrawer';
 import { useTaskStatusActions } from './TaskActions';
 import { CustomTaskDialog } from './CustomTaskDialog';
 import {
+  CLOSED_LIST_LIMIT,
   bucketOf,
   canManageTask,
   isTaskWorker,
-  useMyCompletedTasks,
+  useMyClosedTasks,
   useMyDepartmentIds,
   useMyTasks,
   useReviewQueue,
   type Task,
 } from './api';
 
-type View = 'open' | 'todo' | 'in_progress' | 'in_review' | 'waiting' | 'overdue' | 'done';
+type View = 'open' | 'in_progress' | 'closed' | 'internal' | 'client' | 'soon' | 'today' | 'overdue';
 type Sort = 'due' | 'priority' | 'assigned';
 
 const ALL = '__all__';
@@ -58,23 +62,38 @@ const SORTS: Record<Sort, { label: string; fn: (a: Task, b: Task) => number }> =
   assigned: { label: 'Newest first', fn: (a, b) => b.created_at.localeCompare(a.created_at) },
 };
 
+// "When it closed" choices for the Closed card (null = all time).
+const CLOSED_PERIODS: { value: string; label: string; days: number | null }[] = [
+  { value: 'all', label: 'Closed: all time', days: null },
+  { value: '7', label: 'Closed: last 7 days', days: 7 },
+  { value: '30', label: 'Closed: last 30 days', days: 30 },
+  { value: '90', label: 'Closed: last 90 days', days: 90 },
+];
+
+// Due soon = due tomorrow or the day after. Like Overdue and Due today it follows bucketOf, so tasks
+// waiting on the client or in review are not counted by date.
 function inView(t: Task, view: View) {
   const b = bucketOf(t);
   switch (view) {
     case 'open':
       return b !== 'done';
-    case 'todo':
-      return t.status === 'todo';
     case 'in_progress':
       return t.status === 'in_progress';
-    case 'in_review':
-      return t.status === 'in_review';
-    case 'waiting':
+    case 'closed':
+      return isClosed(t.status);
+    case 'internal':
+      return t.status === 'todo' || t.status === 'in_review';
+    case 'client':
       return t.status === 'waiting_on_client';
+    case 'soon': {
+      if (b !== 'upcoming' || !t.due_date) return false;
+      const d = daysFromToday(t.due_date);
+      return d >= 1 && d <= 2;
+    }
+    case 'today':
+      return b === 'today';
     case 'overdue':
       return b === 'overdue';
-    case 'done':
-      return isClosed(t.status);
   }
 }
 
@@ -132,7 +151,8 @@ function Group({
 export function MyTasksPage() {
   const { profile, userName } = useAuth();
   const tasks = useMyTasks();
-  const completed = useMyCompletedTasks();
+  const [closedPeriod, setClosedPeriod] = useState('all');
+  const closed = useMyClosedTasks(CLOSED_PERIODS.find((p) => p.value === closedPeriod)?.days ?? null);
   const reviews = useReviewQueue();
   const myDepartments = useMyDepartmentIds();
   const actions = useTaskStatusActions();
@@ -147,7 +167,8 @@ export function MyTasksPage() {
   const pendingRequests = usePendingRequestCount(isStaff).data ?? 0;
 
   const open = useMemo(() => (tasks.data ?? []).filter((t) => !isClosed(t.status)), [tasks.data]);
-  const done = useMemo(() => completed.data ?? [], [completed.data]);
+  const done = useMemo(() => closed.data?.rows ?? [], [closed.data]);
+  const closedTotal = closed.data?.total ?? 0;
   const reviewQueue = reviews.data ?? [];
 
   const clientOptions = useMemo(() => {
@@ -168,8 +189,8 @@ export function MyTasksPage() {
   };
   const filtering = search.trim() !== '' || client !== ALL;
 
-  const countOf = (v: View) => (v === 'done' ? done : open).filter((t) => inView(t, v)).length;
-  const list = (view === 'done' ? done : open)
+  const countOf = (v: View) => (v === 'closed' ? closedTotal : open.filter((t) => inView(t, v)).length);
+  const list = (view === 'closed' ? done : open)
     .filter((t) => inView(t, view) && matches(t))
     .sort(SORTS[sort].fn);
 
@@ -192,7 +213,8 @@ export function MyTasksPage() {
   );
 
   const firstName = userName.split(' ')[0];
-  const loading = tasks.isPending;
+  const loading = view === 'closed' ? closed.isPending : tasks.isPending;
+  const loadError = view === 'closed' ? closed.error : tasks.error;
   const visibleReviews = view === 'open' ? reviewQueue.filter(matches) : [];
   const nothing = !loading && list.length === 0 && visibleReviews.length === 0;
   const toggle = (v: View) => setView((cur) => (cur === v ? 'open' : v));
@@ -204,7 +226,7 @@ export function MyTasksPage() {
         subtitle={
           loading
             ? 'Loading your work…'
-            : `${countOf('overdue')} overdue · ${open.filter((t) => bucketOf(t) === 'today').length} due today${
+            : `${countOf('overdue')} overdue · ${countOf('today')} due today${
                 reviewQueue.length ? ` · ${reviewQueue.length} to review` : ''
               }`
         }
@@ -244,28 +266,14 @@ export function MyTasksPage() {
         </Link>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
         <StatTile
-          label="Overdue"
-          value={countOf('overdue')}
-          icon={AlertTriangle}
-          tone="crimson"
-          active={view === 'overdue'}
-          onClick={() => toggle('overdue')}
-        />
-        <StatTile
-          label="Due today"
-          value={open.filter((t) => bucketOf(t) === 'today').length}
-          icon={Sun}
-          tone="gold"
-        />
-        <StatTile
-          label="Pending"
-          value={countOf('todo')}
-          icon={CircleDashed}
-          tone="muted"
-          active={view === 'todo'}
-          onClick={() => toggle('todo')}
+          label="Open tasks"
+          value={countOf('open')}
+          icon={ListTodo}
+          tone="default"
+          active={view === 'open'}
+          onClick={() => toggle('open')}
         />
         <StatTile
           label="In progress"
@@ -276,37 +284,54 @@ export function MyTasksPage() {
           onClick={() => toggle('in_progress')}
         />
         <StatTile
-          label="In review"
-          value={countOf('in_review')}
-          icon={ShieldCheck}
-          tone="gold"
-          active={view === 'in_review'}
-          onClick={() => toggle('in_review')}
-        />
-        <StatTile
-          label="Completed · 30d"
-          value={done.length}
+          label="Closed"
+          value={countOf('closed')}
           icon={CheckCircle2}
           tone="success"
-          active={view === 'done'}
-          onClick={() => toggle('done')}
+          active={view === 'closed'}
+          onClick={() => toggle('closed')}
+        />
+        <StatTile
+          label="Pending internal"
+          value={countOf('internal')}
+          icon={CircleDashed}
+          tone="muted"
+          active={view === 'internal'}
+          onClick={() => toggle('internal')}
+        />
+        <StatTile
+          label="Pending client"
+          value={countOf('client')}
+          icon={Hourglass}
+          tone="muted"
+          active={view === 'client'}
+          onClick={() => toggle('client')}
+        />
+        <StatTile
+          label="Due soon"
+          value={countOf('soon')}
+          icon={CalendarClock}
+          tone="gold"
+          active={view === 'soon'}
+          onClick={() => toggle('soon')}
+        />
+        <StatTile
+          label="Due today"
+          value={countOf('today')}
+          icon={Sun}
+          tone="gold"
+          active={view === 'today'}
+          onClick={() => toggle('today')}
+        />
+        <StatTile
+          label="Overdue"
+          value={countOf('overdue')}
+          icon={AlertTriangle}
+          tone="crimson"
+          active={view === 'overdue'}
+          onClick={() => toggle('overdue')}
         />
       </div>
-
-      <FilterTabs
-        className="mb-3"
-        value={view}
-        onChange={setView}
-        options={[
-          { value: 'open', label: 'All open', count: open.length },
-          { value: 'todo', label: 'Pending', count: countOf('todo') },
-          { value: 'in_progress', label: 'In progress', count: countOf('in_progress') },
-          { value: 'in_review', label: 'In review', count: countOf('in_review') },
-          { value: 'waiting', label: 'Waiting on client', count: countOf('waiting') },
-          { value: 'overdue', label: 'Overdue', count: countOf('overdue') },
-          { value: 'done', label: 'Completed', count: done.length },
-        ]}
-      />
 
       <div className="mb-5 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -319,7 +344,21 @@ export function MyTasksPage() {
             aria-label="Search tasks"
           />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
+        <div className={cn('grid gap-2 sm:flex', view === 'closed' ? 'grid-cols-3' : 'grid-cols-2')}>
+          {view === 'closed' && (
+            <Select value={closedPeriod} onValueChange={setClosedPeriod}>
+              <SelectTrigger className="sm:w-48" aria-label="Closed when">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {CLOSED_PERIODS.map((p) => (
+                  <SelectItem key={p.value} value={p.value}>
+                    {p.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
           <Select value={client} onValueChange={setClient}>
             <SelectTrigger className="sm:w-48" aria-label="Client">
               <SelectValue />
@@ -355,8 +394,8 @@ export function MyTasksPage() {
             <SkeletonCard key={i} />
           ))}
         </div>
-      ) : tasks.error ? (
-        <EmptyState icon={CheckSquare} title="Could not load your tasks" description={tasks.error.message} />
+      ) : loadError ? (
+        <EmptyState icon={CheckSquare} title="Could not load your tasks" description={loadError.message} />
       ) : nothing ? (
         <div className="rounded-2xl border border-graphite-800 bg-ink-100">
           {filtering || view !== 'open' ? (
@@ -410,7 +449,14 @@ export function MyTasksPage() {
           </Group>
         </>
       ) : (
-        <div className="space-y-2">{list.map((t) => card(t))}</div>
+        <div className="space-y-2">
+          {list.map((t) => card(t))}
+          {view === 'closed' && closedTotal > done.length && (
+            <p className="pt-2 text-center text-xs text-graphite-500">
+              Showing the newest {CLOSED_LIST_LIMIT} of {closedTotal}. Pick a shorter period or search to narrow it.
+            </p>
+          )}
+        </div>
       )}
 
       {actions.dialogs}

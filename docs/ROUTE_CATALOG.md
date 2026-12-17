@@ -271,3 +271,11 @@ Same form from My Tasks, My Team, a client page, a client card and a board stage
 - [ ] **Priority** follows the due date and can't be edited: today/tomorrow (or overdue) Urgent, 2 days High, 3–4 Normal, 5+ Low, no date Normal.
 - [ ] **Also for** and **Blocks the stage** are gone. New tasks never hold a stage open or move launch dates.
 - [ ] **Checklist** and **Description** sit under the client and stage. Type an item, then press **+** or Enter; it appears as a tile with an ✕ to remove it. Text left in the box when you press **Add task** is kept as the last item.
+
+### W17. My Tasks cards
+No database update. The row of tabs under the cards is gone; the 8 cards are the filters (click again to go back to Open tasks).
+- [ ] **Open tasks**: every task not Done, Skipped or Cancelled (the default view, grouped as before).
+- [ ] **In progress**: status In progress. **Pending internal**: To do or In review. **Pending client**: Waiting on client.
+- [ ] **Due soon**: due tomorrow or the day after. **Due today** and **Overdue** as before. Tasks waiting on the client or in review are not counted by date in these three.
+- [ ] **Closed**: Done, Skipped and Cancelled, all time by default. With Closed selected a **Closed:** filter appears (all time / 7 / 30 / 90 days); the card shows the exact count and the list the newest 200.
+- [ ] Search, client and sort work in every view.

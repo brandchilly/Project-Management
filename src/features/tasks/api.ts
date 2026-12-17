@@ -86,24 +86,27 @@ export function useMyTasks() {
   });
 }
 
-// My tasks completed in the last 30 days (the Completed filter).
-export function useMyCompletedTasks(enabled = true) {
+export const CLOSED_LIST_LIMIT = 200;
+
+// My closed tasks (done, skipped, cancelled), newest first; days = null means all time.
+// `total` is the exact count; `rows` holds at most CLOSED_LIST_LIMIT of them.
+export function useMyClosedTasks(days: number | null, enabled = true) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: [...queryKeys.myTasks, 'completed', profile?.id],
+    queryKey: [...queryKeys.myTasks, 'closed', profile?.id, days],
     enabled: !!profile && enabled,
     queryFn: async () => {
-      const since = new Date(Date.now() - 30 * 86_400_000).toISOString();
-      const { data, error } = await supabase
+      let q = supabase
         .from('tasks')
-        .select(TASK_SELECT)
+        .select(TASK_SELECT, { count: 'exact' })
         .eq('assignee_id', profile!.id)
-        .in('status', [...CLOSED_STATUSES])
-        .gte('completed_at', since)
-        .order('completed_at', { ascending: false })
-        .limit(200);
+        .in('status', [...CLOSED_STATUSES]);
+      if (days !== null) q = q.gte('completed_at', new Date(Date.now() - days * 86_400_000).toISOString());
+      const { data, error, count } = await q
+        .order('completed_at', { ascending: false, nullsFirst: false })
+        .limit(CLOSED_LIST_LIMIT);
       if (error) throw error;
-      return data as unknown as Task[];
+      return { rows: data as unknown as Task[], total: count ?? data.length };
     },
   });
 }
