@@ -20,7 +20,7 @@ const SheetContent = forwardRef<
       className={cn(
         'fixed z-50 flex flex-col bg-ink-100 shadow-card outline-none',
         'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-3xl border-t border-graphite-800 data-[state=open]:animate-slide-up',
-        'sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:max-h-none sm:w-full sm:max-w-xl sm:rounded-none sm:border-l sm:border-t-0 sm:data-[state=open]:animate-slide-in-right',
+        'sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:max-h-none sm:w-full sm:max-w-xl sm:rounded-none sm:border-l sm:border-t-0 sm:data-[state=open]:animate-slide-in-right sm:pt-[env(safe-area-inset-top)]',
         className
       )}
       {...props}

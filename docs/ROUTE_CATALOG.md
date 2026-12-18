@@ -346,3 +346,13 @@ Setup (once): run `supabase/setup/update_after_20261217002100.sql`; add the secr
 - [ ] **Approve & deploy** asks to confirm, then saves everything in one go. If any task changed since the analysis, nothing is saved (run the analysis again). No alert per change; finishing old stages moves no dates.
 - [ ] Import history lists each deploy; **Undo** on a client's newest import restores tasks nobody changed since, removes untouched new tasks and restores the launch date, and reports what it kept.
 - [ ] Managers and members can't open it; the database refuses deploys from non-admins.
+
+### W25. Alert pop-ups (everyone; admins also for others)
+- [ ] After login, a bar offers **Turn on**; the browser asks once. **Not now** hides the bar for good on that device (Account › Pop-ups can still turn it on).
+- [ ] With BrandChilly open (also in a background tab or minimised), each new alert pops up once, even with several tabs open. Clicking it brings BrandChilly to the front on that task or page.
+- [ ] With every BrandChilly tab and the browser closed, a new alert still pops up (Windows/Mac: the browser must be allowed to run in the background; iPhone/iPad: only from the Home Screen app). Clicking it opens BrandChilly; after login it continues to that page.
+- [ ] Account › Pop-ups: device status (on, off, not asked, blocked with how to unblock, unsupported with the iPhone steps), **Send a test** (a real alert), **Turn off for this device**, and a switch per alert type (members don't see manager-only types). Everything still shows in Alerts.
+- [ ] Admin › Users › a person: the same switches for them, saved straight away. Managers and members can't change anyone else's.
+- [ ] Sign out stops pop-ups for that person on that device; the next person to sign in there gets their own.
+- [ ] A new version of the app: a tab opened in the last 20 seconds reloads itself; an older tab shows **A new version of BrandChilly is ready · Reload**. Open tabs look for new versions every 30 minutes and when brought back into view.
+- [ ] Installed iPhone app: the theme button and page titles sit below the clock and battery, in both themes.

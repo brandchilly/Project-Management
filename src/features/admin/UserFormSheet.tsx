@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { ROLE_LABELS } from '@/lib/constants';
 import { queryKeys } from '@/lib/query-keys';
+import { PopupTypeSwitches } from '@/features/notifications/PopupSettings';
 import { adminUsers, generatePassword, managersOf, type Department, type Profile } from './api';
 
 const schema = z.object({
@@ -295,6 +296,17 @@ export function UserFormSheet({ open, onOpenChange, user, people, departments, u
                 </div>
               )}
             </fieldset>
+
+            {user && (
+              <fieldset>
+                <legend className="mb-1.5 text-sm font-medium text-graphite-200">Alert pop-ups</legend>
+                <p className="mb-1 text-xs text-graphite-500">
+                  Which alerts pop up on their computer and phone. Saved straight away; everything still shows in their
+                  Alerts.
+                </p>
+                <PopupTypeSwitches userId={user.id} role={user.role} mutes={user.popup_mutes ?? []} />
+              </fieldset>
+            )}
           </form>
         </SheetBody>
         <div className="flex gap-2 border-t border-graphite-800 px-5 py-4 safe-bottom">

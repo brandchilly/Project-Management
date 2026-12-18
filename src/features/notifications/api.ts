@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { useAuth } from '@/hooks/useAuth';
 import { GO_LIVE_AT } from '@/lib/constants';
+import { showPopup, type PopupAlert } from './popups';
 
 export function useUnreadCount() {
   const { profile } = useAuth();
@@ -76,8 +77,11 @@ export function useRealtimeSync() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${profile.id}` },
-        // Support requests arrive with a notification, so refresh them too.
-        () => queue(queryKeys.notifications, queryKeys.supportRequests)
+        (payload) => {
+          // Support requests arrive with a notification, so refresh them too.
+          queue(queryKeys.notifications, queryKeys.supportRequests);
+          if (payload.eventType === 'INSERT') void showPopup(payload.new as PopupAlert, profile.popup_mutes ?? []);
+        }
       )
       .subscribe();
 

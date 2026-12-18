@@ -32,7 +32,7 @@ export function Sidebar({
   const items = navItemsForRole(role);
 
   return (
-    <aside className="group hidden lg:flex fixed left-0 top-0 z-30 h-screen w-16 flex-col overflow-x-hidden border-r border-graphite-800 bg-ink-200 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-2xl">
+    <aside className="group hidden lg:flex fixed left-0 top-0 z-30 h-screen w-16 flex-col pt-[env(safe-area-inset-top)] overflow-x-hidden border-r border-graphite-800 bg-ink-200 transition-[width,box-shadow] duration-200 ease-out hover:w-64 hover:shadow-2xl has-[:focus-visible]:w-64 has-[:focus-visible]:shadow-2xl">
       <div className="relative h-[76px] shrink-0 px-4 py-5">
         <BrandLogo size="sm" showWordmark={false} className="transition-opacity duration-150 group-hover:opacity-0 group-has-[:focus-visible]:opacity-0" />
         <BrandLogo size="sm" className={cn('absolute left-5 top-5', SHOW)} />

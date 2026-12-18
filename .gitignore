@@ -35,3 +35,6 @@ supabase/setup/import_clients_*.sql
 supabase/setup/import_sheet_tasks_*.sql
 supabase/setup/*.csv
 supabase/setup/*.mjs
+
+# Push keys and secrets for Supabase (generated locally; copy into Supabase, never commit).
+supabase/setup/*PRIVATE*

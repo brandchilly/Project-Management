@@ -4,7 +4,6 @@ import {
   Clapperboard,
   Code2,
   FileText,
-  Gift,
   Plus,
   Rocket,
   Search,
@@ -45,12 +44,11 @@ const POST = 'post';
 const STAGE_CARDS = [
   { key: '1', label: 'Onboarding', icon: Sparkles },
   { key: '2', label: 'Niche Problems', icon: Target },
-  { key: '3', label: 'Offer Creation', icon: Gift },
-  { key: '4', label: 'Landing Page VSL Content Ads Script', icon: FileText },
-  { key: '5', label: 'Tech', icon: Code2 },
-  { key: '6', label: 'VSL Shoot & Ads Edit', icon: Clapperboard },
-  { key: '7', label: 'Campaign Setup', icon: Settings2 },
-  { key: '8', label: 'Ads Launch', icon: Rocket },
+  { key: '3', label: 'Landing Page VSL Content Ads Script', icon: FileText },
+  { key: '4', label: 'Tech', icon: Code2 },
+  { key: '5', label: 'VSL Shoot & Ads Edit', icon: Clapperboard },
+  { key: '6', label: 'Campaign Setup', icon: Settings2 },
+  { key: '7', label: 'Ads Launch', icon: Rocket },
   { key: POST, label: 'Post-launch', icon: TrendingUp },
 ] as const;
 

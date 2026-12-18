@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { forgetDevice } from '@/features/notifications/popups';
 import type { UserRole } from '@/lib/constants';
 import type { Tables } from '@/types/database';
 
@@ -97,6 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [session]);
 
   const signOut = useCallback(async () => {
+    // While still signed in: stop this device's pop-ups, so a shared computer stops getting this person's alerts.
+    await forgetDevice();
     await supabase.auth.signOut();
     setSession(null);
     setProfile(null);

@@ -176,3 +176,27 @@ export const EMAIL_NOTIFICATION_TYPES = [
   { type: 'schedule_shifted', label: "A client's schedule slipped (managers)" },
   { type: 'daily_digest', label: 'Daily digest at 9:30 AM' },
 ] as const;
+
+// Alert pop-ups a person can switch off (Account; an admin also in Admin > Users). `managers`: only admins
+// and managers receive that type, so members don't see its switch. Unlisted types always pop up.
+export const POPUP_TYPES: { type: string; label: string; managers?: boolean }[] = [
+  { type: 'task_assigned', label: 'Task assigned to me' },
+  { type: 'due_today', label: 'Tasks due today' },
+  { type: 'task_overdue', label: 'Overdue tasks' },
+  { type: 'mention', label: '@mentions on tasks' },
+  { type: 'chat_mention', label: '@mentions in chat' },
+  { type: 'task_comment', label: 'Comments on my tasks' },
+  { type: 'review_approved', label: 'My work approved' },
+  { type: 'changes_requested', label: 'Changes requested on my work' },
+  { type: 'support_request', label: 'Someone asks me for support' },
+  { type: 'support_request_decided', label: 'Answer to my support request' },
+  { type: 'review_requested', label: 'Work sent to me for review', managers: true },
+  { type: 'client_assigned', label: 'Client assigned to me', managers: true },
+  { type: 'support_request_info', label: 'My team member asked for support', managers: true },
+  { type: 'member_edit', label: 'A member edited a task', managers: true },
+  { type: 'schedule_shifted', label: "A client's schedule slipped", managers: true },
+  { type: 'overdue_summary', label: 'End-of-day overdue summary', managers: true },
+];
+
+// Web push: the public half of the key pair (the private half is a Supabase secret of send-push).
+export const VAPID_PUBLIC_KEY = 'BLTtiAGoFJtAFgqnhMm4ZRyQscXBjEawRodsj1yTW2CxHbWptSLGnmjogTpszPH6DoPEwtNW0clLFQqItyW1ekM';

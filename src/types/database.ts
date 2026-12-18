@@ -916,6 +916,7 @@ export type Database = {
           email_mutes: string[];
           created_at: string;
           updated_at: string;
+          popup_mutes: string[];
         };
         Insert: {
           id: string;
@@ -929,6 +930,7 @@ export type Database = {
           email_mutes?: string[];
           created_at?: string;
           updated_at?: string;
+          popup_mutes?: string[];
         };
         Update: {
           id?: string;
@@ -942,11 +944,50 @@ export type Database = {
           email_mutes?: string[];
           created_at?: string;
           updated_at?: string;
+          popup_mutes?: string[];
         };
         Relationships: [
           {
             foreignKeyName: 'profiles_reports_to_fkey';
             columns: ['reports_to'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      push_subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          endpoint: string;
+          p256dh: string;
+          auth: string;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          endpoint?: string;
+          p256dh?: string;
+          auth?: string;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'push_subscriptions_user_id_fkey';
+            columns: ['user_id'];
             isOneToOne: false;
             referencedRelation: 'profiles';
             referencedColumns: ['id'];
@@ -1715,6 +1756,12 @@ export type Database = {
           due_date: string;
         }[];
       };
+      remove_push_subscription: {
+        Args: {
+          p_endpoint: string;
+        };
+        Returns: undefined;
+      };
       request_task_changes: {
         Args: {
           p_task_id: string;
@@ -1738,6 +1785,26 @@ export type Database = {
           p_credential_id?: string;
         };
         Returns: string;
+      };
+      save_push_subscription: {
+        Args: {
+          p_endpoint: string;
+          p_p256dh: string;
+          p_auth: string;
+          p_user_agent?: string;
+        };
+        Returns: undefined;
+      };
+      send_test_popup: {
+        Args: never;
+        Returns: undefined;
+      };
+      set_popup_mutes: {
+        Args: {
+          p_user_id: string;
+          p_mutes: string[];
+        };
+        Returns: undefined;
       };
       set_stage_dates: {
         Args: {

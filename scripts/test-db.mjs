@@ -1207,6 +1207,69 @@ await test('import plans: admin only, every change re-checked, all or nothing, n
   await rejects(as(U.admin, () => q(`select undo_import_run($1)`, [runId])), /already undone/);
 });
 
+await test('alert pop-ups: own devices, muted types skipped, admin edits anyone, never blocks the alert', async () => {
+  // Record the calls pg_net would make; invoke_edge_function needs its two Vault secrets.
+  await db.exec(`
+    create table net.calls (url text, body jsonb);
+    create or replace function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+    returns bigint language plpgsql as $f$ begin insert into net.calls values (url, body); return 1; end $f$;
+    select vault.create_secret('https://proj.supabase.test', 'project_url');
+    select vault.create_secret('s3cret', 'cron_secret');`);
+  const calls = async () => (await q(`select url, body->>'notification_id' as id from net.calls`)).map((r) => [r.url, r.id]);
+  const notify = async (uid, type) => {
+    await q(`select private.notify($1, $2, 'T', 'B', '/x')`, [uid, type]);
+    return (await one(`select id from notifications where user_id = $1 and type = $2 order by created_at desc limit 1`, [uid, type])).id;
+  };
+  const device = (n) => [`https://fcm.googleapis.com/fcm/send/dev${n}`, 'BPk3y', 'AuTh'];
+  try {
+    await rejects(q(`select save_push_subscription($1, $2, $3)`, device(1)), /Not signed in/);
+    await rejects(as(U.copy, () => q(`select save_push_subscription('http://evil.test/x', 'k', 'a')`)), /Invalid push/);
+    await as(U.copy, () => q(`select save_push_subscription($1, $2, $3, 'Chrome')`, device(1)));
+    assert.equal((await as(U.copy, () => q(`select * from push_subscriptions`))).length, 0, 'devices are not readable from the app');
+
+    const n1 = await notify(U.copy, 'task_assigned');
+    assert.deepEqual(await calls(), [['https://proj.supabase.test/functions/v1/send-push', n1]]);
+    await notify(U.editor, 'task_assigned'); // no device: nothing sent
+    assert.equal((await calls()).length, 1);
+
+    await as(U.copy, () => q(`select set_popup_mutes($1, array['task_comment','task_comment'])`, [U.copy]));
+    assert.deepEqual((await one(`select popup_mutes from profiles where id = $1`, [U.copy])).popup_mutes, ['task_comment']);
+    await notify(U.copy, 'task_comment');
+    assert.equal((await calls()).length, 1, 'a muted type is not pushed');
+    await rejects(as(U.copy, () => q(`select set_popup_mutes($1, '{}')`, [U.editor])), /Only admins/);
+    await rejects(as(U.mgr1, () => q(`select set_popup_mutes($1, '{}')`, [U.copy])), /Only admins/);
+    await rejects(as(U.copy, () => q(`select set_popup_mutes($1, array['x; drop'])`, [U.copy])), /Invalid alert types/);
+    await as(U.admin, () => q(`select set_popup_mutes($1, '{}')`, [U.copy]));
+    const n2 = await notify(U.copy, 'task_comment');
+    assert.equal((await calls()).at(-1)[1], n2, 'unmuted by the admin');
+
+    // The same browser signed in as someone else moves to them.
+    await as(U.editor, () => q(`select save_push_subscription($1, $2, $3)`, device(1)));
+    assert.equal((await one(`select user_id from push_subscriptions`)).user_id, U.editor);
+    await as(U.copy, () => q(`select remove_push_subscription($1)`, [device(1)[0]]));
+    assert.equal((await one(`select count(*)::int n from push_subscriptions`)).n, 1, 'only the owner can remove it');
+
+    // A failing push call never stops the alert from being saved.
+    await db.exec(`create or replace function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+      returns bigint language plpgsql as $f$ begin raise exception 'pg_net down'; end $f$;`);
+    const before = (await one(`select count(*)::int n from notifications where user_id = $1`, [U.editor])).n;
+    await notify(U.editor, 'mention');
+    assert.equal((await one(`select count(*)::int n from notifications where user_id = $1`, [U.editor])).n, before + 1);
+
+    await as(U.editor, () => q(`select send_test_popup()`));
+    assert.equal((await one(`select type from notifications where user_id = $1 order by created_at desc limit 1`, [U.editor])).type, 'test_popup');
+    await as(U.editor, () => q(`select remove_push_subscription($1)`, [device(1)[0]]));
+    assert.equal((await one(`select count(*)::int n from push_subscriptions`)).n, 0);
+  } finally {
+    await db.exec(`
+      create or replace function net.http_post(url text, headers jsonb, body jsonb, timeout_milliseconds int)
+      returns bigint language sql as $f$ select 1::bigint $f$;
+      drop table net.calls;
+      delete from vault.secrets where name in ('project_url', 'cron_secret');
+      update profiles set popup_mutes = '{}';`);
+  }
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

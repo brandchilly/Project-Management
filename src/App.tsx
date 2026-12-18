@@ -6,6 +6,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { AppShell } from '@/components/layout';
 import { ErrorBoundary } from '@/components/app/ErrorBoundary';
 import { OfflineBanner } from '@/components/app/OfflineBanner';
+import { UpdateBar } from '@/components/app/UpdateBar';
 import { SetupRequired } from '@/components/app/SetupRequired';
 import { RequireRole } from '@/components/app/RequireRole';
 import { homePathFor } from '@/components/nav-config';
@@ -86,7 +87,9 @@ function PageSkeleton() {
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   const { session } = useAuth();
-  if (!session) return <Navigate to="/login" replace />;
+  const location = useLocation();
+  // Remember the page (e.g. a clicked pop-up's task) so login continues there.
+  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   return <>{children}</>;
 }
 
@@ -105,6 +108,7 @@ const ADMINS = ['admin'] as const;
 
 function AppRoutes() {
   const { session, profile, role, userName, loading, signOut } = useAuth();
+  const from = (useLocation().state as { from?: string } | null)?.from;
 
   if (loading) return <FullScreenSkeleton />;
 
@@ -115,7 +119,7 @@ function AppRoutes() {
   return (
     <ErrorBoundary>
       <Routes>
-        <Route path="/login" element={signedIn ? <Navigate to={homePathFor()} replace /> : <LoginPage />} />
+        <Route path="/login" element={signedIn ? <Navigate to={from ?? homePathFor()} replace /> : <LoginPage />} />
 
         <Route
           element={
@@ -164,6 +168,7 @@ export default function App() {
           <AuthProvider>
             <HashRouter>
               <OfflineBanner />
+              <UpdateBar />
               <AppRoutes />
             </HashRouter>
           </AuthProvider>

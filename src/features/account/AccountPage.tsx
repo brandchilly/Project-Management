@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { EMAIL_NOTIFICATION_TYPES, ROLE_LABELS } from '@/lib/constants';
+import { PopupSettingsCard } from '@/features/notifications/PopupSettings';
 
 export function AccountPage() {
   const { profile, refreshProfile, signOut } = useAuth();
@@ -186,7 +187,10 @@ export function AccountPage() {
           </Button>
         </div>
 
-        <Card>
+        <div className="space-y-5">
+          <PopupSettingsCard />
+
+          <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BellOff className="h-4 w-4 text-gold-400" />
@@ -212,7 +216,8 @@ export function AccountPage() {
               ))}
             </ul>
           </CardContent>
-        </Card>
+          </Card>
+        </div>
       </div>
     </div>
   );
