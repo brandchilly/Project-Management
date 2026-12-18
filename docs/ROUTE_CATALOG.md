@@ -334,3 +334,15 @@ No database update.
 - [ ] Dark looks exactly as before. In light: white pages and cards, near-black text, light grey borders; red/gold/green text readable; buttons and red count badges keep white text; switch knob stays white.
 - [ ] After login (any role) and when opening the site's root address, you land on **My Tasks**, not the Board.
 - [ ] Light theme logo: "Brand" shows in black (side menu, Login, setup screen); dark theme keeps the white "Brand" logo. Source: assets/brand/brandchilly-logo-light-source.png → `npm run brand:assets` → public/assets/images/brandchilly-logo-light.webp.
+
+## Import assistant (18-12-2026)
+
+Setup (once): run `supabase/setup/update_after_20261217002100.sql`; add the secret `ANTHROPIC_API_KEY` (Supabase › Edge Functions › Secrets); deploy the edge function `import-agent` with both files `supabase/functions/import-agent/index.ts` and `agent.ts` ("Verify JWT with legacy secret" off, like admin-users).
+
+### W24. Admin › Import › Import assistant (admins only)
+- [ ] Choose a client, upload its sheet tab CSV (File › Download › CSV), optional note, **Analyse** (about a minute). Nothing is saved yet.
+- [ ] The proposal lists every change in words with old → new values (status, person, due date, link, note), new tasks (stage, team, person), the launch date, each with the sheet row it came from, the reason and a confidence tag ("Check this" on low confidence). Rows not imported are listed with the reason.
+- [ ] Questions, system-check problems, a file that looks like another client, or no changes block **Approve & deploy**. Answer or correct in the box and **Send changes to the assistant**; it returns the full revised proposal. Repeat until right.
+- [ ] **Approve & deploy** asks to confirm, then saves everything in one go. If any task changed since the analysis, nothing is saved (run the analysis again). No alert per change; finishing old stages moves no dates.
+- [ ] Import history lists each deploy; **Undo** on a client's newest import restores tasks nobody changed since, removes untouched new tasks and restores the launch date, and reports what it kept.
+- [ ] Managers and members can't open it; the database refuses deploys from non-admins.

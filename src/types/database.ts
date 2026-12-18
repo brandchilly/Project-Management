@@ -715,6 +715,85 @@ export type Database = {
         };
         Relationships: [];
       };
+      import_runs: {
+        Row: {
+          id: string;
+          client_id: string;
+          file_name: string | null;
+          summary: string | null;
+          operations: Json;
+          before: Json;
+          after: Json;
+          created_task_ids: string[];
+          launch_before: Json | null;
+          launch_after: Json | null;
+          status: string;
+          created_by: string | null;
+          created_at: string;
+          undone_by: string | null;
+          undone_at: string | null;
+          undo_report: Json | null;
+        };
+        Insert: {
+          id?: string;
+          client_id: string;
+          file_name?: string | null;
+          summary?: string | null;
+          operations: Json;
+          before?: Json;
+          after?: Json;
+          created_task_ids?: string[];
+          launch_before?: Json | null;
+          launch_after?: Json | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          undone_by?: string | null;
+          undone_at?: string | null;
+          undo_report?: Json | null;
+        };
+        Update: {
+          id?: string;
+          client_id?: string;
+          file_name?: string | null;
+          summary?: string | null;
+          operations?: Json;
+          before?: Json;
+          after?: Json;
+          created_task_ids?: string[];
+          launch_before?: Json | null;
+          launch_after?: Json | null;
+          status?: string;
+          created_by?: string | null;
+          created_at?: string;
+          undone_by?: string | null;
+          undone_at?: string | null;
+          undo_report?: Json | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'import_runs_client_id_fkey';
+            columns: ['client_id'];
+            isOneToOne: false;
+            referencedRelation: 'clients';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'import_runs_created_by_fkey';
+            columns: ['created_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'import_runs_undone_by_fkey';
+            columns: ['undone_by'];
+            isOneToOne: false;
+            referencedRelation: 'profiles';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       job_roles: {
         Row: {
           id: string;
@@ -1432,6 +1511,15 @@ export type Database = {
         Args: never;
         Returns: Json;
       };
+      apply_import_plan: {
+        Args: {
+          p_client_id: string;
+          p_operations: Json;
+          p_file_name?: string;
+          p_summary?: string;
+        };
+        Returns: string;
+      };
       approve_task: {
         Args: {
           p_task_id: string;
@@ -1695,6 +1783,12 @@ export type Database = {
           p_priority?: Database['public']['Enums']['task_priority'];
         };
         Returns: string;
+      };
+      undo_import_run: {
+        Args: {
+          p_run_id: string;
+        };
+        Returns: Json;
       };
       update_group_chat: {
         Args: {

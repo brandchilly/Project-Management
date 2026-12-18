@@ -1143,6 +1143,70 @@ await test('new client tasks: department default person, else its only active me
   await q(`update template_tasks set department_id = $2 where id = $1`, [tt.id, tt.department_id]);
 });
 
+await test('import plans: admin only, every change re-checked, all or nothing, no date shifts, undo', async () => {
+  const c = (await as(U.admin, () => one(`select create_client_from_template('Import Co', $1, ist_today() - 40, $2) as id`, [tplId, U.mgr1]))).id;
+  const other = (await as(U.admin, () => one(`select create_client_from_template('Other Co', $1, ist_today() - 40, $2) as id`, [tplId, U.mgr1]))).id;
+  const task = (no, client = c) => one(`select id, status::text, title, client_stage_id from tasks where client_id = $1 and task_no = $2 and coalesce(occurrence, 1) = 1`, [client, no]);
+  const brain = await task(3); // the only task holding stage 2 open
+  const offer = await task(5);
+  const stageDates = () => q(`select id, start_date::text, due_date::text from client_stages where client_id = $1 order by position`, [c]);
+  const datesBefore = await stageDates();
+  const deploy = (ops, who = U.admin) => as(who, () => one(`select apply_import_plan($1, $2::jsonb, 'tab.csv', 'test') as id`, [c, JSON.stringify(ops)]));
+  const upd = (t, fields, values) => ({ kind: 'update_task', task_id: t.id, expected_status: t.status, set_fields: fields, ...values });
+
+  await rejects(deploy([upd(brain, ['status'], { status: 'done' })], U.mgr1), /Only admins/);
+  // Each bad change stops the whole plan; the first (valid) change is not kept.
+  const good = upd(brain, ['status'], { status: 'done' });
+  await rejects(deploy([good, upd(offer, ['assignee'], { assignee_email: 'nobody@bc.test' })]), /No active user/);
+  await rejects(deploy([good, upd(offer, ['due_date'], { due_date: '20261-12-20' })]), /YYYY-MM-DD/);
+  await rejects(deploy([good, upd(offer, ['link'], { link: 'drive folder' })]), /http/);
+  await rejects(deploy([good, upd(offer, ['status'], { status: 'finished' })]), /Unknown status/);
+  await rejects(deploy([good, upd(await task(5, other), ['status'], { status: 'done' })]), /not one of/);
+  await rejects(deploy([good, { ...upd(offer, ['status'], { status: 'done' }), expected_status: 'in_review' }]), /changed since the analysis/);
+  await rejects(deploy([good, good]), /changed twice/);
+  assert.equal((await task(3)).status, brain.status, 'nothing deployed after a refused plan');
+
+  const runId = (await deploy([
+    upd(brain, ['status', 'assignee', 'due_date', 'link', 'note'], {
+      status: 'done', assignee_email: 'copy@bc.test', due_date: '2026-11-03', link: 'https://example.com/brief', note: 'Remarks (sheet): call notes',
+    }),
+    upd(offer, ['status'], { status: 'in_progress' }),
+    { kind: 'create_task', title: '2nd Shoot', stage_position: 4, department: 'Designer', status: 'todo',
+      assignee_email: 'editor@bc.test', due_date: null, link: null, note: 'From the sheet' },
+    { kind: 'set_launch_date', date: '2026-12-31' },
+  ])).id;
+
+  const b = await one(`select status::text, assignee_id, due_date::text, submission_url, description, completed_at from tasks where id = $1`, [brain.id]);
+  assert.deepEqual([b.status, b.assignee_id, b.due_date, b.submission_url], ['done', U.copy, '2026-11-03', 'https://example.com/brief']);
+  assert.match(b.description, /call notes/);
+  assert.equal(new Date(b.completed_at).toISOString().slice(0, 10), '2026-11-03', 'completed on its date, not today');
+  const st2 = await one(`select status::text, completed_at from client_stages where id = $1`, [brain.client_stage_id]);
+  assert.equal(st2.status, 'done');
+  assert.equal(new Date(st2.completed_at).toISOString().slice(0, 10), '2026-11-03', 'stage dated by its task');
+  const created = await one(`select is_custom, blocks_stage, assignee_id, title from tasks where client_id = $1 and title = '2nd Shoot'`, [c]);
+  assert.deepEqual(created, { is_custom: true, blocks_stage: false, assignee_id: U.editor, title: '2nd Shoot' });
+  assert.equal((await one(`select launch_date::text from clients where id = $1`, [c])).launch_date, '2026-12-31');
+  const datesAfter = await stageDates();
+  assert.deepEqual(datesAfter.slice(0, 7), datesBefore.slice(0, 7), 'finishing a late stage moved no dates');
+  assert.equal((await one(`select count(*)::int n from notifications where payload->>'task_id' = $1`, [brain.id])).n, 0, 'no alert per change');
+  assert.equal((await as(U.mgr1, () => q(`select id from import_runs`))).length, 0, 'only admins see import history');
+
+  // A second import, then undo: the newer one goes first; a task changed after the import is kept.
+  const offer2 = await task(5);
+  const run2 = (await deploy([upd(offer2, ['status'], { status: 'done' })])).id;
+  await rejects(as(U.admin, () => q(`select undo_import_run($1)`, [runId])), /newer import/);
+  await as(U.admin, () => q(`select undo_import_run($1)`, [run2]));
+  assert.equal((await task(5)).status, 'in_progress', 'undo restored the previous status');
+  await q(`update tasks set due_date = '2026-11-05' where id = $1`, [brain.id]); // someone edits it after the import
+  const report = (await as(U.admin, () => one(`select undo_import_run($1) as r`, [runId]))).r;
+  assert.deepEqual(report.kept_because_changed, [brain.title]);
+  assert.equal(report.removed, 1, 'the untouched new task is removed');
+  assert.equal((await task(5)).status, 'todo');
+  assert.equal((await one(`select status::text from tasks where id = $1`, [brain.id])).status, 'done', 'the edited task is left alone');
+  assert.equal((await one(`select launch_date::text from clients where id = $1`, [c])).launch_date, datesBefore[7].due_date);
+  await rejects(as(U.admin, () => q(`select undo_import_run($1)`, [runId])), /already undone/);
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

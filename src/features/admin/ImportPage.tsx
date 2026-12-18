@@ -13,6 +13,11 @@ import { cn } from '@/lib/cn';
 import { useTemplates } from '@/features/templates/api';
 import { useClients } from '@/features/clients/api';
 import { AdminTabs } from './AdminTabs';
+import { ImportAssistant } from './ImportAssistant';
+
+// Parked (docs/PARKING_LOT.md): the AI import assistant is built but its edge function and API key are not
+// set up yet. Switch on only after following the resume steps there.
+const IMPORT_ASSISTANT_ENABLED = false;
 import { useProfiles } from './api';
 
 const STAGES = 8;
@@ -192,6 +197,13 @@ export function ImportPage() {
     <div className="animate-fade-in">
       <PageHeader title="Import clients" subtitle="Move live clients over from the Google Sheet" />
       <AdminTabs />
+
+      {IMPORT_ASSISTANT_ENABLED && (
+        <>
+          <ImportAssistant />
+          <h2 className="mb-3 mt-8 font-sans text-base font-semibold text-white">Import new clients (CSV with fixed columns)</h2>
+        </>
+      )}
 
       <Card className="mb-5">
         <CardHeader>
