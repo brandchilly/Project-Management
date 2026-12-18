@@ -1,7 +1,9 @@
 // Generates every logo and icon the app uses from the one transparent source logo.
 // Run: npm run brand:assets   (re-run whenever assets/brand/brandchilly-logo-transparent.png changes)
 //
-//   public/assets/images/brandchilly-logo.webp   full logo for the UI (transparent)
+//   public/assets/images/brandchilly-logo.webp   full logo for the dark theme (white "Brand", transparent)
+//   public/assets/images/brandchilly-logo-light.webp  full logo for the light theme (black "Brand"), from
+//                                                assets/brand/brandchilly-logo-light-source.png
 //   public/favicon.ico, favicon-32x32.png        browser tab: the chilli mark (transparent)
 //   public/pwa-*.png, maskable-icon-512x512.png  installed app icons: chilli on Ink
 //   public/apple-touch-icon-180x180.png          iPhone home screen: chilli on Ink
@@ -15,8 +17,44 @@ const PUB = join(root, 'public');
 const INK = { r: 10, g: 10, b: 10, alpha: 1 };
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
+// Makes "background" pixels transparent, but only those reachable from the image edge, so pale
+// details inside the artwork (the chilli's shine) survive. data is raw RGBA.
+function clearFromEdges(data, W, H, isBackground) {
+  const seen = new Uint8Array(W * H);
+  const stack = [];
+  for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
+  for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
+  while (stack.length) {
+    const p = stack.pop();
+    if (seen[p] || !isBackground(p * 4)) continue;
+    seen[p] = 1;
+    data[p * 4 + 3] = 0;
+    const x = p % W;
+    if (x > 0) stack.push(p - 1);
+    if (x < W - 1) stack.push(p + 1);
+    if (p >= W) stack.push(p - W);
+    if (p < W * (H - 1)) stack.push(p + W);
+  }
+}
+
 // 1. Full logo for the UI: trimmed, 720px wide (2x the largest display size), transparent WebP.
 await sharp(SRC).trim().resize({ width: 720 }).webp({ quality: 92, alphaQuality: 100 }).toFile(join(PUB, 'assets', 'images', 'brandchilly-logo.webp'));
+
+// 1b. Light-theme logo from the artwork with black "Brand" on a pale grey background: the near-white
+//     background becomes transparent (black letters and the coloured chilli are never near-white).
+{
+  const light = join(root, 'assets', 'brand', 'brandchilly-logo-light-source.png');
+  const { data: px, info: li } = await sharp(light).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  clearFromEdges(px, li.width, li.height, (i) => {
+    const r = px[i], g = px[i + 1], b = px[i + 2];
+    return Math.min(r, g, b) > 225 && Math.max(r, g, b) - Math.min(r, g, b) < 20;
+  });
+  await sharp(px, { raw: { width: li.width, height: li.height, channels: 4 } })
+    .trim()
+    .resize({ width: 720 })
+    .webp({ quality: 92, alphaQuality: 100 })
+    .toFile(join(PUB, 'assets', 'images', 'brandchilly-logo-light.webp'));
+}
 
 // 2. The chilli mark. It sits above "Brand" (top-left of the artwork); its pixels are strongly
 //    coloured while the "Brand" outline is white/grey, so keep only saturated pixels.
@@ -30,27 +68,10 @@ const box = {
 const { data, info } = await sharp(SRC).extract(box).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
 // Pale (low-colour) or already-transparent pixels are "background". Only background reachable
 // from the edge of the crop is removed, so the chilli's own white shine highlights survive.
-const { width: W, height: H } = info;
-const pale = (p) => {
-  const i = p * 4;
+clearFromEdges(data, info.width, info.height, (i) => {
   const r = data[i], g = data[i + 1], b = data[i + 2];
   return data[i + 3] < 16 || Math.max(r, g, b) - Math.min(r, g, b) < 45;
-};
-const seen = new Uint8Array(W * H);
-const stack = [];
-for (let x = 0; x < W; x++) stack.push(x, (H - 1) * W + x);
-for (let y = 0; y < H; y++) stack.push(y * W, y * W + W - 1);
-while (stack.length) {
-  const p = stack.pop();
-  if (seen[p] || !pale(p)) continue;
-  seen[p] = 1;
-  data[p * 4 + 3] = 0;
-  const x = p % W;
-  if (x > 0) stack.push(p - 1);
-  if (x < W - 1) stack.push(p + 1);
-  if (p >= W) stack.push(p - W);
-  if (p < W * (H - 1)) stack.push(p + W);
-}
+});
 const chilli = await sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
   .trim()
   .png()

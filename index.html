@@ -7,6 +7,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon-180x180.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0A0A0A" />
+    <script>
+      // Apply the saved theme before the first paint (no dark flash for light-theme users). See src/lib/theme.ts.
+      try {
+        if (localStorage.getItem('pms-theme') === 'light') {
+          document.documentElement.dataset.theme = 'light';
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#FFFFFF');
+        }
+      } catch (e) {}
+    </script>
     <meta name="description" content="BrandChilly project management: tasks, clients and launches." />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

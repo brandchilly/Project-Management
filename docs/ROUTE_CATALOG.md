@@ -317,3 +317,20 @@ Run `supabase/setup/department_mapping_2026-12-17.sql` (once) and `supabase/setu
 - [ ] Add Client › Who gets the tasks: each department shows its default person; with no default and exactly one active member, that member; otherwise Unassigned. Creating the client assigns the same people.
 - [ ] Existing clients' open tasks moved department; nobody's assignment changed.
 - [ ] After `supabase/setup/standard_tasks_update_2026-12-17.sql`: Foundation (Saurabh) onboarding sheet, call, Client Contact Details (new, after the call), brainstorming, testimonials; Content (Alok) offer, LP copy, VSL script, ads scripts, brand colours; Tech (Tushar) LP/Forms, CRM, Access Request – Domain; Media (Rudra) client photos, shoot, VSL edit, ads editing, still graphics; Advertising (Priyansh) access requests IG / Meta / FB, campaign setup, launch, weekly ads review. Monthly Performance Review is gone: open copies Cancelled, no new copies. Add Client shows no "Unassigned".
+
+## Phone/tablet and light theme (18-12-2026)
+
+No database update.
+
+### W22. Phone and tablet (below 1024px)
+- [ ] Bottom bar: My Tasks, Board (members: Clients), Chat, Alerts, More. Badges on Chat and Alerts; More shows the Request support count.
+- [ ] More opens a panel (bottom sheet on phones, right panel on tablets) with every other screen the role can open (All Tasks, My Team, Clients/Board, Request support, Reports, Admin, My account) and Sign out. Tapping one opens it and closes the panel.
+- [ ] Board on phones: the client column scrolls away with the stages (pinned again from 768px wide).
+- [ ] My Tasks (8 cards) and Clients (10 cards): one swipeable row on phones; the usual grid from 640px.
+
+### W23. Light / dark theme
+- [ ] Sun/moon button at the top right of every screen (and on Login). One tap switches the whole app; the choice is remembered on that device; the default is dark.
+- [ ] Reload in light: no dark flash. The browser/installed-app top bar turns white.
+- [ ] Dark looks exactly as before. In light: white pages and cards, near-black text, light grey borders; red/gold/green text readable; buttons and red count badges keep white text; switch knob stays white.
+- [ ] After login (any role) and when opening the site's root address, you land on **My Tasks**, not the Board.
+- [ ] Light theme logo: "Brand" shows in black (side menu, Login, setup screen); dark theme keeps the white "Brand" logo. Source: assets/brand/brandchilly-logo-light-source.png → `npm run brand:assets` → public/assets/images/brandchilly-logo-light.webp.

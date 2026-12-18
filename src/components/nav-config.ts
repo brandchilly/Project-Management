@@ -77,18 +77,24 @@ export const NAV_ITEMS: NavItem[] = [
   },
 ];
 
-// Phones: the main screens plus "Me" (Account), which also links to Admin for admins.
-export const MOBILE_NAV_ITEMS: NavItem[] = [
-  ...NAV_ITEMS.filter((item) => ['My Tasks', 'Board', 'Clients', 'Chat', 'Alerts'].includes(item.label)),
-  { label: 'Me', to: '/account', icon: CircleUser, roles: ['admin', 'manager', 'member'] },
-];
+// Phones and tablets: four screens in the bottom bar; everything else the role can open sits under "More".
+const ACCOUNT_ITEM: NavItem = { label: 'My account', to: '/account', icon: CircleUser, roles: ['admin', 'manager', 'member'] };
+
+export function mobileNavFor(role: UserRole | null): { bar: NavItem[]; more: NavItem[] } {
+  const all = navItemsForRole(role);
+  const barLabels = role === 'member' ? ['My Tasks', 'Clients', 'Chat', 'Alerts'] : ['My Tasks', 'Board', 'Chat', 'Alerts'];
+  return {
+    bar: barLabels.map((l) => all.find((i) => i.label === l)).filter((i): i is NavItem => !!i),
+    more: [...all.filter((i) => !barLabels.includes(i.label)), ACCOUNT_ITEM],
+  };
+}
 
 export function navItemsForRole(role: UserRole | null): NavItem[] {
   if (!role) return [];
   return NAV_ITEMS.filter((item) => item.roles.includes(role));
 }
 
-// Members land on My Tasks; managers and admins on the Board.
-export function homePathFor(role: UserRole | null): string {
-  return role === 'member' || !role ? '/my-tasks' : '/board';
+// Everyone lands on their own My Tasks after login (user, 2026-12-18); the Board is one tap away.
+export function homePathFor(): string {
+  return '/my-tasks';
 }

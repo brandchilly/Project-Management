@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Mail, Lock, ArrowRight, AlertCircle, ShieldCheck } from 'lucide-react';
 import { BrandLogo } from '@/components/brand/BrandLogo';
+import { ThemeToggle } from '@/components/app/ThemeToggle';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Label } from '@/components/ui/Label';
@@ -45,6 +46,7 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-ink flex flex-col items-center justify-center px-6 relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0 bg-crimson-radial" />
+      <ThemeToggle className="absolute right-4 top-4 z-10" />
       <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-crimson-600/10 blur-3xl" />
 
       <div className="relative w-full max-w-sm">

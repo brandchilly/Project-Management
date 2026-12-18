@@ -9,15 +9,15 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-crimson-600 text-white shadow-glow hover:bg-crimson-700 hover:shadow-glow-lg',
+          'bg-crimson-600 text-snow shadow-glow hover:bg-crimson-700 hover:shadow-glow-lg',
         secondary:
           'bg-graphite-700 text-white hover:bg-graphite-600 border border-graphite-600',
         outline:
           'border border-graphite-600 text-white hover:bg-graphite-800 hover:border-graphite-500',
         ghost: 'text-graphite-200 hover:bg-graphite-800 hover:text-white',
-        gold: 'bg-gold-500 text-ink-900 font-semibold hover:bg-gold-400 shadow-glow-gold',
-        danger: 'bg-error-600 text-white hover:bg-error-700',
-        success: 'bg-success-600 text-white hover:bg-success-700',
+        gold: 'bg-gold-500 text-coal font-semibold hover:brightness-110 shadow-glow-gold',
+        danger: 'bg-error-600 text-snow hover:bg-error-700',
+        success: 'bg-success-600 text-snow hover:bg-success-700',
         link: 'text-crimson-400 hover:text-crimson-300 underline-offset-4 hover:underline',
       },
       size: {

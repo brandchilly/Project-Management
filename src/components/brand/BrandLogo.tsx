@@ -25,13 +25,23 @@ export function BrandLogo({ size = 'md', showWordmark = true, className }: Brand
   return (
     <div className={cn('flex items-center', className)}>
       {showWordmark ? (
-        <img
-          src={`${base}assets/images/brandchilly-logo.webp`}
-          alt="BrandChilly"
-          width={720}
-          height={238}
-          className={cn('h-auto object-contain', sizes[size])}
-        />
+        <>
+          {/* "Brand" is white in the dark-theme logo and black in the light one; only one shows. */}
+          <img
+            src={`${base}assets/images/brandchilly-logo.webp`}
+            alt="BrandChilly"
+            width={720}
+            height={238}
+            className={cn('h-auto object-contain light:hidden', sizes[size])}
+          />
+          <img
+            src={`${base}assets/images/brandchilly-logo-light.webp`}
+            alt="BrandChilly"
+            width={720}
+            height={238}
+            className={cn('hidden h-auto object-contain light:block', sizes[size])}
+          />
+        </>
       ) : (
         <img
           src={`${base}assets/images/brandchilly-mark.webp`}

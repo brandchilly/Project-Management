@@ -258,7 +258,7 @@ export function MyTasksPage() {
         </Link>
       )}
 
-      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4 2xl:grid-cols-8">
+      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [&>*]:min-w-[8.5rem] [&>*]:shrink-0 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:pb-0 sm:[&>*]:min-w-0 sm:grid-cols-4 2xl:grid-cols-8">
         <StatTile
           label="Open tasks"
           value={countOf('open')}

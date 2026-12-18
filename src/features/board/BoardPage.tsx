@@ -170,7 +170,7 @@ export function BoardPage() {
           <table className="w-full border-separate border-spacing-0 text-left lg:table-fixed">
             <thead>
               <tr>
-                <th className="sticky left-0 z-10 min-w-[11rem] border-b border-r border-graphite-800 bg-ink-100 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-graphite-400 lg:w-36 lg:min-w-0 xl:w-44">
+                <th className="md:sticky md:left-0 md:z-10 min-w-[9rem] border-b border-r md:min-w-[11rem] border-graphite-800 bg-ink-100 px-3 py-3 text-xs font-semibold uppercase tracking-wider text-graphite-400 lg:w-36 lg:min-w-0 xl:w-44">
                   Client
                 </th>
                 {columns.map(([pos, name]) => (
@@ -195,7 +195,7 @@ export function BoardPage() {
                 );
                 return (
                   <tr key={c.id} className="group">
-                    <th className="sticky left-0 z-10 border-b border-r border-graphite-800 bg-ink-100 px-3 py-2.5 align-top font-normal group-hover:bg-ink-50">
+                    <th className="md:sticky md:left-0 md:z-10 border-b border-r border-graphite-800 bg-ink-100 px-3 py-2.5 align-top font-normal group-hover:bg-ink-50">
                       <Link to={`/clients/${c.id}`} title={c.name} className="block max-w-[10rem] truncate text-sm font-medium text-white hover:text-crimson-300">
                         {c.name}
                       </Link>

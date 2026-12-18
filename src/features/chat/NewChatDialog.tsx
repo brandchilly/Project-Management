@@ -149,7 +149,7 @@ export function NewChatDialog({
                       <span
                         className={cn(
                           'flex h-5 w-5 items-center justify-center rounded-md border',
-                          on ? 'border-crimson-500 bg-crimson-600 text-white' : 'border-graphite-600'
+                          on ? 'border-crimson-500 bg-crimson-600 text-snow' : 'border-graphite-600'
                         )}
                       >
                         {on && <Check className="h-3.5 w-3.5" />}

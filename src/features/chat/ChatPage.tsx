@@ -269,7 +269,7 @@ function InboxRow({
             {preview}
           </span>
           {c.unread > 0 && (
-            <span className="shrink-0 rounded-full bg-crimson-600 px-1.5 text-[10px] font-bold leading-4 text-white">
+            <span className="shrink-0 rounded-full bg-crimson-600 px-1.5 text-[10px] font-bold leading-4 text-snow">
               {c.unread > 99 ? '99+' : c.unread}
             </span>
           )}

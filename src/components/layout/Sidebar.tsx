@@ -78,7 +78,7 @@ export function Sidebar({
               <span className={cn('flex-1', SHOW)}>{item.label}</span>
               {badge > 0 && (
                 <span
-                  className={cn('rounded-full bg-crimson-600 px-1.5 text-[11px] font-bold leading-5 text-white', SHOW)}
+                  className={cn('rounded-full bg-crimson-600 px-1.5 text-[11px] font-bold leading-5 text-snow', SHOW)}
                   aria-label={`${badge} unread`}
                 >
                   {badge > 99 ? '99+' : badge}

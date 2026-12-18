@@ -115,7 +115,7 @@ function AppRoutes() {
   return (
     <ErrorBoundary>
       <Routes>
-        <Route path="/login" element={signedIn ? <Navigate to={homePathFor(role)} replace /> : <LoginPage />} />
+        <Route path="/login" element={signedIn ? <Navigate to={homePathFor()} replace /> : <LoginPage />} />
 
         <Route
           element={
@@ -124,7 +124,7 @@ function AppRoutes() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to={homePathFor(role)} replace />} />
+          <Route index element={<Navigate to={homePathFor()} replace />} />
           <Route path="/my-tasks" element={<Screen><MyTasksPage /></Screen>} />
           <Route path="/all-tasks" element={admins(<Screen><AllTasksPage /></Screen>)} />
           <Route path="/board" element={managers(<Screen><BoardPage /></Screen>)} />

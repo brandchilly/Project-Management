@@ -168,13 +168,17 @@ export function ReportsPage() {
           <CardHeader>
             <CardTitle>Workload per person</CardTitle>
           </CardHeader>
-          <CardContent className="-mx-5 overflow-x-auto px-5">
-            <table className="w-full min-w-[36rem] text-sm">
+          <CardContent className="overflow-x-auto">
+            {/* Fixed layout: the name column gets a quarter, the seven number columns share the rest equally. */}
+            <table className="w-full min-w-[40rem] table-fixed text-sm [&_td]:px-2 [&_td:first-child]:pl-0 [&_td:last-child]:pr-0 [&_th]:px-2 [&_th:first-child]:pl-0 [&_th:last-child]:pr-0">
+              <colgroup>
+                <col className="w-1/4" />
+              </colgroup>
               <thead>
-                <tr className="text-left text-xs text-graphite-500">
+                <tr className="text-left align-bottom text-xs text-graphite-500">
                   <th className="py-2 font-medium">Person</th>
-                  {['Open', 'Overdue', 'Due this week', 'In review', 'Waiting', 'Done (30d)', 'Skipped/cancelled (30d)'].map((h) => (
-                    <th key={h} className="py-2 text-right font-medium">
+                  {['Open', 'Overdue', 'Due this week', 'In review', 'Waiting', 'Done (30d)', 'Skipped / cancelled (30d)'].map((h) => (
+                    <th key={h} className="py-2 text-right font-medium leading-tight">
                       {h}
                     </th>
                   ))}
@@ -183,7 +187,7 @@ export function ReportsPage() {
               <tbody className="divide-y divide-graphite-800">
                 {r.workload.map((w) => (
                   <tr key={w.id}>
-                    <td className="py-2 text-white">{w.name}</td>
+                    <td className="truncate py-2 text-white" title={w.name}>{w.name}</td>
                     <td className="py-2 text-right tabular-nums">{w.open}</td>
                     <td className={cn('py-2 text-right tabular-nums', w.overdue && 'font-semibold text-crimson-400')}>{w.overdue}</td>
                     <td className="py-2 text-right tabular-nums">{w.due_this_week}</td>

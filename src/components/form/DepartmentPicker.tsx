@@ -51,7 +51,7 @@ export function DepartmentPicker({
             {on && <Check className="h-3.5 w-3.5 text-crimson-300" />}
             {d.name}
             {markMain && at === 0 && value.length > 1 && (
-              <span className="rounded bg-crimson-600 px-1 text-[10px] font-semibold uppercase leading-4 text-white">
+              <span className="rounded bg-crimson-600 px-1 text-[10px] font-semibold uppercase leading-4 text-snow">
                 Main
               </span>
             )}

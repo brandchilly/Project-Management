@@ -117,7 +117,7 @@ export function ClientsPage() {
       />
 
       {rows.length > 0 && (
-        <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [&>*]:min-w-[8.5rem] [&>*]:shrink-0 sm:mx-0 sm:grid sm:overflow-visible sm:px-0 sm:pb-0 sm:[&>*]:min-w-0 sm:grid-cols-3 lg:grid-cols-5">
           <StatTile
             label="All clients"
             value={rows.length}

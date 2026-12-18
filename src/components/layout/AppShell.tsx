@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { BottomNav } from '@/components/layout/BottomNav';
+import { ThemeToggle } from '@/components/app/ThemeToggle';
 import type { UserRole } from '@/lib/constants';
 import { TaskDrawerProvider } from '@/features/tasks/TaskDrawer';
 import { useRealtimeSync, useUnreadCount } from '@/features/notifications/api';
@@ -33,12 +34,23 @@ export function AppShell({ role, userName, onSignOut }: AppShellProps) {
         <Sidebar role={role} userName={userName} unreadCount={unreadCount} chatUnread={chatUnread} requestsPending={requestsPending} onSignOut={onSignOut} />
 
         <div className="lg:pl-16 relative">
-          <main className="min-h-screen px-4 py-6 pb-24 lg:pb-8 lg:px-8 max-w-7xl mx-auto">
+          <main className="min-h-screen px-4 pt-3 pb-24 lg:pb-8 lg:px-8 max-w-7xl mx-auto">
+            {/* Top row of every screen: the theme switch, top right, clear of each page's own buttons. */}
+            <div className="mb-1 flex justify-end">
+              <ThemeToggle />
+            </div>
             <Outlet />
           </main>
         </div>
 
-        <BottomNav role={role} unreadCount={unreadCount} chatUnread={chatUnread} />
+        <BottomNav
+          role={role}
+          userName={userName}
+          unreadCount={unreadCount}
+          chatUnread={chatUnread}
+          requestsPending={requestsPending}
+          onSignOut={onSignOut}
+        />
       </div>
       </ChatPresenceProvider>
     </TaskDrawerProvider>
