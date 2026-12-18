@@ -329,7 +329,7 @@ No database update.
 - [ ] My Tasks (8 cards) and Clients (10 cards): one swipeable row on phones; the usual grid from 640px.
 
 ### W23. Light / dark theme
-- [ ] Sun/moon button at the top right of every screen (and on Login). One tap switches the whole app; the choice is remembered on that device; the default is dark.
+- [ ] Account › Appearance › **Light theme** switch (only place; no button on screens or Login). One tap switches the whole app; the choice is remembered on that device; the default is dark.
 - [ ] Reload in light: no dark flash. The browser/installed-app top bar turns white.
 - [ ] Dark looks exactly as before. In light: white pages and cards, near-black text, light grey borders; red/gold/green text readable; buttons and red count badges keep white text; switch knob stays white.
 - [ ] After login (any role) and when opening the site's root address, you land on **My Tasks**, not the Board.
@@ -355,4 +355,4 @@ Setup (once): run `supabase/setup/update_after_20261217002100.sql`; add the secr
 - [ ] Admin › Users › a person: the same switches for them, saved straight away. Managers and members can't change anyone else's.
 - [ ] Sign out stops pop-ups for that person on that device; the next person to sign in there gets their own.
 - [ ] A new version of the app: a tab opened in the last 20 seconds reloads itself; an older tab shows **A new version of BrandChilly is ready · Reload**. Open tabs look for new versions every 30 minutes and when brought back into view.
-- [ ] Installed iPhone app: the theme button and page titles sit below the clock and battery, in both themes.
+- [ ] Installed iPhone app: page titles and buttons sit below the clock and battery, in both themes.

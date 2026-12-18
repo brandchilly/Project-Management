@@ -1,7 +1,6 @@
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { BottomNav } from '@/components/layout/BottomNav';
-import { ThemeToggle } from '@/components/app/ThemeToggle';
 import type { UserRole } from '@/lib/constants';
 import { TaskDrawerProvider } from '@/features/tasks/TaskDrawer';
 import { useRealtimeSync, useUnreadCount } from '@/features/notifications/api';
@@ -42,10 +41,6 @@ export function AppShell({ role, userName, onSignOut }: AppShellProps) {
 
         <div className="lg:pl-16 relative">
           <main className="min-h-screen px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-24 lg:pb-8 lg:px-8 max-w-7xl mx-auto">
-            {/* Top row of every screen: the theme switch, top right, clear of each page's own buttons. */}
-            <div className="mb-1 flex justify-end">
-              <ThemeToggle />
-            </div>
             <PopupPrompt />
             <Outlet />
           </main>

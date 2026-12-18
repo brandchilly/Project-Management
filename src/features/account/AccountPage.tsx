@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { BellOff, KeyRound, LogOut, Shield, UserRound } from 'lucide-react';
+import { BellOff, KeyRound, LogOut, Shield, Sun, UserRound } from 'lucide-react';
 import { PageHeader } from '@/components/brand';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -12,12 +12,14 @@ import { FormField } from '@/components/form/FormField';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
+import { useTheme } from '@/lib/theme';
 import { EMAIL_NOTIFICATION_TYPES, ROLE_LABELS } from '@/lib/constants';
 import { PopupSettingsCard } from '@/features/notifications/PopupSettings';
 
 export function AccountPage() {
   const { profile, refreshProfile, signOut } = useAuth();
   const { toast } = useToast();
+  const { theme, toggle: toggleTheme } = useTheme();
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -148,6 +150,22 @@ export function AccountPage() {
                   Change password
                 </Button>
               </form>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sun className="h-4 w-4 text-gold-400" />
+                Appearance
+              </CardTitle>
+              <CardDescription>Saved on this device.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <label className="flex min-h-[48px] items-center justify-between gap-4">
+                <span className="text-sm text-graphite-200">Light theme</span>
+                <Switch checked={theme === 'light'} onCheckedChange={toggleTheme} />
+              </label>
             </CardContent>
           </Card>
 
