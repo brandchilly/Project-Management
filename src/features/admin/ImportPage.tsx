@@ -9,6 +9,7 @@ import { useToast } from '@/components/ui/Toast';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDate } from '@/lib/dates';
+import { isStaff } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import { useTemplates } from '@/features/templates/api';
 import { useClients } from '@/features/clients/api';
@@ -128,7 +129,7 @@ export function ImportPage() {
       let managerId: string | null = null;
       const email = get('manager_email').toLowerCase();
       if (email) {
-        const m = profiles.data?.find((p) => p.email.toLowerCase() === email && (p.role === 'manager' || p.role === 'admin'));
+        const m = profiles.data?.find((p) => p.email.toLowerCase() === email && isStaff(p.role));
         if (m) managerId = m.id;
         else errors.push(`Manager ${email} not found`);
       }

@@ -22,7 +22,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
-import { PRIORITY_META, type TaskPriority } from '@/lib/constants';
+import { PRIORITY_META, canManageClient, type TaskPriority } from '@/lib/constants';
 import { daysFromToday } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { useDepartments, useProfiles } from '@/features/admin/api';
@@ -135,9 +135,7 @@ export function CustomTaskDialog({
     () =>
       (clients.data ?? [])
         .filter((c) => c.lifecycle !== 'completed')
-        .filter(
-          (c) => profile?.role === 'admin' || (profile?.role === 'manager' && c.manager_id === profile.id)
-        )
+        .filter((c) => canManageClient(profile, c.manager_id))
         .sort((a, b) => a.name.localeCompare(b.name)),
     [clients.data, profile]
   );

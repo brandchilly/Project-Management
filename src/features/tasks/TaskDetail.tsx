@@ -314,7 +314,7 @@ function TaskDetailBody({ task, onClose }: { task: Task; onClose?: () => void })
         )}
       </Section>
 
-      <ChecklistSection task={task} canEdit={canEditDetails} />
+      <ChecklistSection task={task} canEdit={canEditDetails} canRemove={isWorker || (canManage && profile?.role !== 'super_user')} />
 
       <Section title="Files">
         <FilesPanel taskId={task.id} clientId={task.client_id} departmentId={task.department_id} />
@@ -370,7 +370,7 @@ function AlsoWith({ task }: { task: Task }) {
   );
 }
 
-function ChecklistSection({ task, canEdit }: { task: Task; canEdit: boolean }) {
+function ChecklistSection({ task, canEdit, canRemove }: { task: Task; canEdit: boolean; canRemove: boolean }) {
   const { toast } = useToast();
   const qc = useQueryClient();
   const items = useChecklist(task.id);
@@ -405,7 +405,7 @@ function ChecklistSection({ task, canEdit }: { task: Task; canEdit: boolean }) {
               aria-label={i.label}
             />
             <span className={cn('flex-1 text-sm', i.is_done ? 'text-graphite-500 line-through' : 'text-graphite-100')}>{i.label}</span>
-            {canEdit && (
+            {canRemove && (
               <button
                 className="h-8 w-8 rounded-lg text-graphite-600 opacity-0 transition hover:bg-graphite-800 hover:text-error-400 focus:opacity-100 group-hover:opacity-100"
                 aria-label={`Remove ${i.label}`}

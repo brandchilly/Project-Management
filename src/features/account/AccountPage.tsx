@@ -13,7 +13,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { useTheme } from '@/lib/theme';
-import { EMAIL_NOTIFICATION_TYPES, ROLE_LABELS } from '@/lib/constants';
+import { EMAIL_NOTIFICATION_TYPES, ROLE_LABELS, isStaff } from '@/lib/constants';
 import { PopupSettingsCard } from '@/features/notifications/PopupSettings';
 
 export function AccountPage() {
@@ -193,7 +193,7 @@ export function AccountPage() {
             </Card>
           )}
 
-          {(profile?.role === 'admin' || profile?.role === 'manager') && (
+          {isStaff(profile?.role) && (
             <Button variant="secondary" fullWidth asChild className="lg:hidden">
               <Link to="/team">My Team</Link>
             </Button>

@@ -32,6 +32,7 @@ import {
 
 const ROLE_BADGE: Record<UserRole, 'crimson' | 'gold' | 'default'> = {
   admin: 'crimson',
+  super_user: 'gold',
   manager: 'gold',
   member: 'default',
 };
@@ -92,6 +93,7 @@ export function UsersPage() {
   const counts = {
     all: people.length,
     admin: people.filter((p) => p.role === 'admin' && p.is_active).length,
+    super_user: people.filter((p) => p.role === 'super_user' && p.is_active).length,
     manager: people.filter((p) => p.role === 'manager' && p.is_active).length,
     member: people.filter((p) => p.role === 'member' && p.is_active).length,
     inactive: people.filter((p) => !p.is_active).length,
@@ -157,7 +159,7 @@ export function UsersPage() {
         </div>
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <div className="inline-flex gap-1 rounded-xl border border-graphite-800 bg-ink-200 p-1">
-            {(['all', 'admin', 'manager', 'member', 'inactive'] as const).map((f) => (
+            {(['all', 'admin', 'super_user', 'manager', 'member', 'inactive'] as const).map((f) => (
               <button
                 key={f}
                 onClick={() => setFilter(f)}
@@ -263,7 +265,7 @@ export function UsersPage() {
                         }}
                       >
                         <Pencil className="h-4 w-4" />
-                        Edit
+                        Edit / change role
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onSelect={() => {

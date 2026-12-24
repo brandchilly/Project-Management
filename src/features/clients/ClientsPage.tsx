@@ -23,7 +23,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Progress } from '@/components/ui/Progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useAuth } from '@/hooks/useAuth';
-import { LIFECYCLE_META, clientTypeLabel, type ClientLifecycle } from '@/lib/constants';
+import { LIFECYCLE_META, canManageClient, clientTypeLabel, isStaff, type ClientLifecycle } from '@/lib/constants';
 import { formatDate } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { useProfiles, type Profile } from '@/features/admin/api';
@@ -70,9 +70,8 @@ export function ClientsPage() {
   const [mine, setMine] = useState(false);
   const [stage, setStage] = useState<string>(ALL);
   const [assignFor, setAssignFor] = useState<ClientRow | null>(null);
-  const canAdd = role === 'admin' || role === 'manager';
-  const canManage = (c: ClientRow) =>
-    role === 'admin' || (role === 'manager' && c.manager_id === profile?.id);
+  const canAdd = isStaff(role);
+  const canManage = (c: ClientRow) => canManageClient(profile, c.manager_id);
 
   const rows = useMemo(() => clients.data ?? [], [clients.data]);
   const services = useMemo(() => [...new Set(rows.map((c) => c.service))].sort(), [rows]);

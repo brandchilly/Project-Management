@@ -1270,6 +1270,89 @@ await test('alert pop-ups: own devices, muted types skipped, admin edits anyone,
   }
 });
 
+await test('super user: sees and runs every client and task, deletes nothing, no vault, no admin', async () => {
+  const su = '00000000-0000-0000-0000-00000000005a';
+  await addUser(su, 'super@bc.test', 'super_user', 'Sara Super');
+  const me = (sql, params) => as(su, () => q(sql, params));
+  const total = async (t) => (await one(`select count(*)::int n from ${t}`)).n;
+  for (const t of ['tasks', 'clients', 'templates'])
+    assert.equal((await me(`select count(*)::int n from ${t}`))[0].n, await total(t), `sees all ${t}`);
+
+  // Adds a client (the form sends the person adding it as manager), edits it and moves a stage.
+  const tpl = (await one(`select id from templates where name = 'Digital Sales Engine'`)).id;
+  const mine = (await me(`select create_client_from_template('Super Co', $1, '2027-01-04', $2) as id`, [tpl, su]))[0].id;
+  for (const id of [clientA, mine]) {
+    assert.equal((await me(`update clients set notes = 'by super' where id = $1 returning id`, [id])).length, 1);
+    const st = await one(`select id, start_date::text s, due_date::text d from client_stages where client_id = $1 order by position limit 1`, [id]);
+    await me(`select set_stage_dates($1, $2, $3, false)`, [st.id, st.s, st.d]);
+  }
+  // Gives a task to anyone, on any client or team, and reassigns and closes other people's tasks.
+  const custom = (await me(`select (create_custom_task('Super task', p_client_id => $1, p_assignee_id => $2, p_checklist => array['a'])).id`, [clientA, U.editor]))[0].id;
+  const dept = (await one(`select id from departments order by position limit 1`)).id;
+  const team = (await me(`select (create_custom_task('Super team task', p_department_id => $1)).id`, [dept]))[0].id;
+  assert.equal((await me(`update tasks set assignee_id = $2 where id = $1 returning id`, [custom, U.copy])).length, 1);
+  await me(`select set_task_status($1, 'done')`, [team]);
+  await me(`select get_reports()`);
+  assert.equal((await me(`select count(*)::int n from chat_conversations where kind = 'department'`))[0].n,
+    (await one(`select count(*)::int n from chat_conversations where kind = 'department'`)).n, 'every department chat');
+
+  // Deletes nothing that is not their own.
+  const note = (await as(U.copy, () => q(`insert into comments (task_id, client_id, author_id, body) values ($1, $2, $3, 'hi') returning id`, [custom, clientA, U.copy])))[0].id;
+  const own = (await me(`insert into comments (task_id, client_id, author_id, body) values ($1, $2, $3, 'mine') returning id`, [custom, clientA, su]))[0].id;
+  for (const [t, id] of [['tasks', custom], ['tasks', team], ['clients', mine], ['clients', clientA], ['comments', note], ['departments', dept], ['templates', tpl]])
+    assert.equal((await me(`delete from ${t} where id = $1 returning id`, [id])).length, 0, `cannot delete from ${t}`);
+  assert.equal((await me(`delete from task_checklist_items where task_id = $1 returning id`, [custom])).length, 0, 'not on someone else\'s task');
+  assert.equal((await me(`delete from comments where id = $1 returning id`, [own])).length, 1, 'own comment');
+
+  // No passwords, not even for a client they manage.
+  const cred = (await as(U.admin, () => q(`select save_client_credential($1, 'Meta', 'x', 'pw') as id`, [mine])))[0].id;
+  assert.equal((await me(`select id from client_credentials`)).length, 0);
+  assert.equal((await me(`select id from credential_reveals`)).length, 0);
+  for (const sql of [`select save_client_credential('${mine}', 'Ads', 'y', 'pw')`, `select reveal_client_credential('${cred}')`, `select delete_client_credential('${cred}')`])
+    await rejects(me(sql), /./);
+
+  // No admin powers.
+  await rejects(me(`insert into departments (name) values ('Nope')`), /row-level security/);
+  await rejects(me(`insert into templates (name) values ('Nope')`), /row-level security/);
+  assert.equal((await me(`update departments set name = 'Nope' where id = $1 returning id`, [dept])).length, 0);
+  assert.equal((await me(`update template_tasks set title = 'Nope' returning id`)).length, 0);
+  assert.equal((await me(`update profiles set role = 'admin' where id = $1 returning id`, [su])).length, 0);
+  await rejects(me(`select set_popup_mutes($1, '{}')`, [U.copy]), /Only admins/);
+  await rejects(me(`select admin_usage()`), /./);
+
+  // An admin moves people in and out of the role; it takes effect at once.
+  await as(U.admin, () => q(`update profiles set role = 'member' where id = $1`, [su]));
+  assert.ok((await me(`select count(*)::int n from tasks`))[0].n < (await total('tasks')), 'back to member: no longer sees everything');
+  assert.equal((await me(`update clients set notes = 'x' where id = $1 returning id`, [clientA])).length, 0);
+  await as(U.admin, () => q(`update profiles set role = 'super_user' where id = $1`, [su]));
+  assert.equal((await me(`select count(*)::int n from tasks`))[0].n, await total('tasks'));
+
+  // Managers keep exactly what they had: only their own clients, and their own custom tasks can be deleted.
+  assert.equal((await as(U.mgr2, () => q(`update clients set notes = 'x' where id = $1 returning id`, [mine]))).length, 0);
+  assert.equal((await as(U.admin, () => q(`delete from tasks where id = any($1) returning id`, [[custom, team]]))).length, 2);
+});
+
+await test('review alerts skip a manager who was moved to member or deactivated; admins get them instead', async () => {
+  const boss = '00000000-0000-0000-0000-00000000005b';
+  const worker = '00000000-0000-0000-0000-00000000005c';
+  await addUser(boss, 'boss@bc.test', 'super_user', 'Bela Boss');
+  await addUser(worker, 'worker@bc.test', 'member', 'Wasim Worker');
+  await q(`update profiles set reports_to = $1 where id = $2`, [boss, worker]);
+  const dept = (await one(`select id from departments order by position limit 1`)).id;
+  const { id } = (await as(U.admin, () => one(`select (create_custom_task('Review me', p_department_id => $1, p_assignee_id => $2, p_needs_review => true)).id`, [dept, worker])));
+  const reviewers = async () => (await q(`select * from private.task_reviewers($1) as uid`, [id])).map((r) => r.uid);
+  assert.deepEqual(await reviewers(), [boss]);
+  const admins = (await q(`select id from profiles where role = 'admin' and is_active`)).map((r) => r.id);
+  await q(`update profiles set role = 'member' where id = $1`, [boss]);
+  assert.deepEqual((await reviewers()).sort(), admins.sort());
+  await q(`update profiles set role = 'manager', is_active = false where id = $1`, [boss]);
+  assert.deepEqual((await reviewers()).sort(), admins.sort());
+  await q(`update profiles set is_active = true where id = $1`, [boss]);
+  await as(worker, () => q(`select set_task_status($1, 'in_review', null, 'https://x.test')`, [id]));
+  assert.equal((await q(`select 1 from notifications where user_id = $1 and type = 'review_requested'`, [boss])).length, 1);
+  await q(`delete from tasks where id = $1`, [id]);
+});
+
 await test('SQL Editor bundle is up to date with the migrations', async () => {
   const onDisk = readFileSync(join(setupDir, bundleFileName()), 'utf8');
   assert.equal(onDisk, buildBundle().sql, 'supabase/setup/full_setup.sql is stale: run npm run sql:bundle');

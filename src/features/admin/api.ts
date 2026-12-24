@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import type { Tables } from '@/types/database';
-import type { UserRole } from '@/lib/constants';
+import { isStaff, type UserRole } from '@/lib/constants';
 
 export type Profile = Tables<'profiles'>;
 export type JobRole = Tables<'job_roles'>;
@@ -71,7 +71,7 @@ export function useAppSettings() {
 }
 
 export const managersOf = (people: Profile[] | undefined) =>
-  (people ?? []).filter((p) => p.role === 'admin' || p.role === 'manager');
+  (people ?? []).filter((p) => isStaff(p.role));
 
 // ---------------------------------------------------------------------------
 // admin-users Edge Function (accounts are created only here)

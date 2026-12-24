@@ -8,7 +8,7 @@ import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
-import { POPUP_TYPES, type UserRole } from '@/lib/constants';
+import { POPUP_TYPES, isStaff, type UserRole } from '@/lib/constants';
 import {
   dismissPopupPrompt,
   popupStatus,
@@ -50,7 +50,6 @@ export function PopupTypeSwitches({
     },
   });
 
-  const managers = role === 'admin' || role === 'manager';
   const toggle = (type: string, on: boolean) => {
     const next = new Set(muted);
     if (on) next.delete(type);
@@ -61,7 +60,7 @@ export function PopupTypeSwitches({
 
   return (
     <ul className="divide-y divide-graphite-800">
-      {POPUP_TYPES.filter((t) => managers || !t.managers).map((t) => (
+      {POPUP_TYPES.filter((t) => isStaff(role) || !t.managers).map((t) => (
         <li key={t.type}>
           <label className="flex min-h-[48px] items-center justify-between gap-4">
             <span className="text-sm text-graphite-200">{t.label}</span>

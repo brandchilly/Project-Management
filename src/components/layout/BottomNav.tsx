@@ -4,7 +4,7 @@ import { LogOut, Menu } from 'lucide-react';
 import { mobileNavFor } from '@/components/nav-config';
 import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle, SheetDescription } from '@/components/ui/Sheet';
 import { cn } from '@/lib/cn';
-import type { NavItem, UserRole } from '@/lib/constants';
+import { ROLE_LABELS, type NavItem, type UserRole } from '@/lib/constants';
 
 interface BottomNavProps {
   role: UserRole | null;
@@ -64,7 +64,7 @@ export function BottomNav({ role, userName, unreadCount = 0, chatUnread = 0, req
         <SheetContent className="sm:max-w-sm lg:hidden">
           <SheetHeader>
             <SheetTitle>{userName}</SheetTitle>
-            <SheetDescription className="capitalize">{role}</SheetDescription>
+            <SheetDescription>{ROLE_LABELS[role]}</SheetDescription>
           </SheetHeader>
           <SheetBody className="space-y-1 px-3">
             {more.map((item) => {

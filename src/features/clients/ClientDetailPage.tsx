@@ -29,7 +29,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase, errorMessage } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDate, formatDateTime } from '@/lib/dates';
-import { LIFECYCLE_META, clientTypeLabel, type ClientLifecycle } from '@/lib/constants';
+import { LIFECYCLE_META, canManageClient, clientTypeLabel, isStaff, type ClientLifecycle } from '@/lib/constants';
 import { cn } from '@/lib/cn';
 import { useProfiles } from '@/features/admin/api';
 import { CommentsPanel } from '@/features/collab/CommentsPanel';
@@ -100,8 +100,9 @@ export function ClientDetailPage() {
   const [editDates, setEditDates] = useState<StageForDates | null>(null);
 
   const c = client.data;
-  const isStaff = profile?.role === 'admin' || profile?.role === 'manager';
-  const canManage = !!c && (profile?.role === 'admin' || (profile?.role === 'manager' && c.manager_id === profile.id));
+  const staff = isStaff(profile?.role);
+  const canManage = !!c && canManageClient(profile, c.manager_id);
+  const canOpenVault = canManage && profile?.role !== 'super_user';
 
   const stages = useMemo(
     () =>
@@ -166,8 +167,8 @@ export function ClientDetailPage() {
 
   return (
     <div className="animate-fade-in">
-      <Link to={isStaff ? '/board' : '/clients'} className="mb-3 inline-flex items-center gap-1 text-sm text-graphite-400 hover:text-white">
-        <ArrowLeft className="h-4 w-4" /> {isStaff ? 'Board' : 'Clients'}
+      <Link to={staff ? '/board' : '/clients'} className="mb-3 inline-flex items-center gap-1 text-sm text-graphite-400 hover:text-white">
+        <ArrowLeft className="h-4 w-4" /> {staff ? 'Board' : 'Clients'}
       </Link>
 
       <div className="mb-5 flex items-start justify-between gap-3">
@@ -288,8 +289,8 @@ export function ClientDetailPage() {
             <TabsTrigger value="team">Team</TabsTrigger>
             <TabsTrigger value="thread">Thread</TabsTrigger>
             <TabsTrigger value="files">Files</TabsTrigger>
-            {canManage && <TabsTrigger value="vault">Vault</TabsTrigger>}
-            {isStaff && <TabsTrigger value="activity">Activity</TabsTrigger>}
+            {canOpenVault && <TabsTrigger value="vault">Vault</TabsTrigger>}
+            {staff && <TabsTrigger value="activity">Activity</TabsTrigger>}
           </TabsList>
         </div>
 
@@ -401,7 +402,7 @@ export function ClientDetailPage() {
           </Card>
         </TabsContent>
 
-        {canManage && (
+        {canOpenVault && (
           <TabsContent value="vault">
             <Card className="p-4">
               <VaultPanel clientId={c.id} />
@@ -409,7 +410,7 @@ export function ClientDetailPage() {
           </TabsContent>
         )}
 
-        {isStaff && (
+        {staff && (
           <TabsContent value="activity">
             <Card className="p-4">
               <ActivityPanel clientId={c.id} tasks={tasks.data ?? []} />

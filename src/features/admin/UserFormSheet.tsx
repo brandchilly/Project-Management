@@ -23,7 +23,7 @@ const schema = z.object({
   email: z.string().trim().email('Enter a valid email'),
   password: z.string(),
   phone: z.string().trim(),
-  role: z.enum(['admin', 'manager', 'member']),
+  role: z.enum(['admin', 'super_user', 'manager', 'member']),
   reports_to: z.string().nullable(),
   department_ids: z.array(z.string()),
   job_role_ids: z.array(z.string()),
@@ -64,19 +64,20 @@ export function UserFormSheet({ open, onOpenChange, user, people, departments, u
 
   // Fill the form only when the sheet opens (or switches user), never on background refetches,
   // so typing is never overwritten.
-  const latest = useRef({ user, userDepartmentIds, userJobRoleIds });
-  latest.current = { user, userDepartmentIds, userJobRoleIds };
+  const latest = useRef({ user, people, userDepartmentIds, userJobRoleIds });
+  latest.current = { user, people, userDepartmentIds, userJobRoleIds };
   const openKey = open ? (user?.id ?? 'new') : null;
   useEffect(() => {
     if (!openKey) return;
-    const { user: u, userDepartmentIds: deptIds, userJobRoleIds: roleIds } = latest.current;
+    const { user: u, people: all, userDepartmentIds: deptIds, userJobRoleIds: roleIds } = latest.current;
     reset({
       full_name: u?.full_name ?? '',
       email: u?.email ?? '',
       password: u ? '' : generatePassword(),
       phone: u?.phone ?? '',
       role: u?.role ?? 'member',
-      reports_to: u?.reports_to ?? null,
+      // A reporting manager who was moved to member or deactivated no longer counts, and saving would refuse them.
+      reports_to: managersOf(all).find((p) => p.is_active && p.id === u?.reports_to)?.id ?? null,
       department_ids: deptIds,
       job_role_ids: roleIds,
     });
@@ -206,7 +207,13 @@ export function UserFormSheet({ open, onOpenChange, user, people, departments, u
               <FormField
                 label="Permission role"
                 htmlFor="role"
-                hint={editingSelf ? 'You cannot remove your own admin access here.' : undefined}
+                hint={
+                  editingSelf
+                    ? 'You cannot remove your own admin access here.'
+                    : role === 'super_user'
+                      ? 'Sees and runs every client and task. No Admin section, client passwords or deleting.'
+                      : undefined
+                }
               >
                 <Controller
                   control={control}
@@ -217,7 +224,7 @@ export function UserFormSheet({ open, onOpenChange, user, people, departments, u
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {(['member', 'manager', 'admin'] as const).map((r) => (
+                        {(['member', 'manager', 'super_user', 'admin'] as const).map((r) => (
                           <SelectItem key={r} value={r}>
                             {ROLE_LABELS[r]}
                           </SelectItem>

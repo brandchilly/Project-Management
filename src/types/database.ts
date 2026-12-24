@@ -1890,7 +1890,7 @@ export type Database = {
       task_priority: 'low' | 'normal' | 'high' | 'urgent';
       task_status:
         'todo' | 'in_progress' | 'in_review' | 'done' | 'waiting_on_client' | 'skipped' | 'cancelled';
-      user_role: 'admin' | 'manager' | 'member';
+      user_role: 'admin' | 'super_user' | 'manager' | 'member';
     };
     CompositeTypes: { [_ in never]: never };
   };

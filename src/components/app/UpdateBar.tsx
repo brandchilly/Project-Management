@@ -2,10 +2,8 @@ import { useEffect, useState } from 'react';
 import { registerSW } from 'virtual:pwa-register';
 import { Button } from '@/components/ui/Button';
 
-// New versions. Without this, a tab left open all day kept the old version (the browser only looks for one
-// when the page is opened). Looks on start, every 30 minutes and when the tab comes back into view. Right
-// after opening, nothing can be lost, so it reloads; later it offers a button instead of interrupting typing.
-const opened = Date.now();
+// New versions. Opening the app always gets the newest one (vite.config.ts); this is for tabs left open. Looks
+// every 30 minutes and when the tab comes back into view, then offers a button instead of interrupting typing.
 let ready = false;
 registerSW({
   immediate: true,
@@ -17,12 +15,12 @@ registerSW({
       if (document.visibilityState === 'visible') check();
     });
   },
-  onNeedReload() {
-    if (Date.now() - opened < 20_000) window.location.reload();
-    else {
-      ready = true;
-      window.dispatchEvent(new Event('pms-update-ready'));
-    }
+  async onNeedReload() {
+    // Also fires when the page itself is already the new version and only its saved copy was behind.
+    const page = await fetch(import.meta.env.BASE_URL + 'index.html').then((r) => r.text()).catch(() => '');
+    if (page.includes(new URL(import.meta.url).pathname)) return;
+    ready = true;
+    window.dispatchEvent(new Event('pms-update-ready'));
   },
 });
 

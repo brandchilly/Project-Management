@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
 import { useAuth } from '@/hooks/useAuth';
-import { PRIORITY_META, isClosed } from '@/lib/constants';
+import { PRIORITY_META, isClosed, isStaff } from '@/lib/constants';
 import { daysFromToday } from '@/lib/dates';
 import { cn } from '@/lib/cn';
 import { usePendingSupportCount } from '@/features/requests/api';
@@ -161,7 +161,7 @@ export function MyTasksPage() {
   const [client, setClient] = useState(ALL);
   const [sort, setSort] = useState<Sort>('due');
   const [adding, setAdding] = useState(false);
-  const isStaff = profile?.role === 'admin' || profile?.role === 'manager';
+  const staff = isStaff(profile?.role);
   const pendingSupport = usePendingSupportCount().data ?? 0;
 
   const open = useMemo(() => (tasks.data ?? []).filter((t) => !isClosed(t.status)), [tasks.data]);
@@ -229,7 +229,7 @@ export function MyTasksPage() {
               }`
         }
         actions={
-          isStaff ? (
+          staff ? (
             <Button onClick={() => setAdding(true)}>
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">New task</span>
@@ -452,7 +452,7 @@ export function MyTasksPage() {
       )}
 
       {actions.dialogs}
-      {isStaff && <CustomTaskDialog open={adding} onOpenChange={setAdding} />}
+      {staff && <CustomTaskDialog open={adding} onOpenChange={setAdding} />}
     </div>
   );
 }

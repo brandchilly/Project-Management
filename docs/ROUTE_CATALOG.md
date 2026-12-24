@@ -55,7 +55,7 @@ The 8 departments are pre-loaded: Account Manager, Strategist, Copywriter, Desig
 - [ ] Edit a user and change their departments. The default person in departments they kept is not cleared.
 - [ ] **Reset password**: it's copied, and the user can log in with it.
 - [ ] **Deactivate**: that user is signed out and can't log in. **Reactivate** restores access.
-- [ ] Filters (All, Admins, Managers, Members, Inactive) and search work.
+- [ ] Filters (All, Admins, Super users, Managers, Members, Inactive) and search work.
 
 ### 4. Settings: `#/admin/settings`
 - [ ] Add a holiday (e.g. a festival date) and switch between years.
@@ -239,10 +239,10 @@ Run `supabase/setup/update_after_20261127001600.sql` in the SQL Editor first.
 - [ ] **Reopen** (Admin/Manager) returns it to In Progress.
 - [ ] As a Member: no Skip/Cancel buttons, and you can't reopen a skipped task.
 
-## All Tasks (admins only)
+## All Tasks (admins and super users)
 
 ### W13. All Tasks: `#/all-tasks`
-- [ ] As an Admin: the sidebar shows **All Tasks** (on phones: Me › Admin › All Tasks). As a Manager or Member it isn't in the menu, and opening `#/all-tasks` sends you away.
+- [ ] As an Admin or Super user: the sidebar shows **All Tasks** (on phones: Me › Admin › All Tasks). As a Manager or Member it isn't in the menu, and opening `#/all-tasks` sends you away.
 - [ ] The list shows every open task across all clients and team tasks. Each one shows the client, title, description (two lines), the person, the due date and the status. Clicking one opens the task drawer with all its details.
 - [ ] The filters work together: status (Open, All, or one status), person (including **Unassigned**), client (including **Team tasks**), department, and due date (Overdue, Due today, Next 7 days, No due date). The search box matches the title, description, client, person and department.
 - [ ] **List / By person / By client** groups the same tasks, with a count per group; "Unassigned" and "Team tasks" come last.
@@ -356,3 +356,14 @@ Setup (once): run `supabase/setup/update_after_20261217002100.sql`; add the secr
 - [ ] Sign out stops pop-ups for that person on that device; the next person to sign in there gets their own.
 - [ ] A new version of the app: a tab opened in the last 20 seconds reloads itself; an older tab shows **A new version of BrandChilly is ready · Reload**. Open tabs look for new versions every 30 minutes and when brought back into view.
 - [ ] Installed iPhone app: page titles and buttons sit below the clock and battery, in both themes.
+
+### W26. Super user (needs update_after_20261218002300.sql and the updated admin-users function)
+- [ ] Admin › Users › Add user: **Permission role** offers Member, Manager, Super user and Admin.
+- [ ] Admin › Users › a person's ⋮ menu › **Edit / change role**: change Member to Super user and back. Not possible for your own account.
+- [ ] After moving a manager or Super user down to Member (or deactivating them), work sent for review by their people alerts the admins (needs update_after_20261224002400.sql), and those people can still be edited in Users.
+- [ ] A Super user's menu: My Tasks, All Tasks, Board, My Team, Clients, Chat, Request support, Alerts, Reports. No Admin; opening `#/admin/users` sends them to My Tasks.
+- [ ] They see every client and everyone's tasks, and can give any task to anyone, change its due date, approve it, skip it or cancel it.
+- [ ] They can add a client (they become its manager), edit any client, change stage dates, and pause or complete it.
+- [ ] No **Vault** tab on any client, including ones they added.
+- [ ] No delete on tasks, or on other people's checklist items, comments, files or chat messages. Their own comments, files and messages can still be removed.
+- [ ] Admins, Managers and Members work exactly as before.

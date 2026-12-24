@@ -10,9 +10,16 @@ export type TaskPriority = Enums<'task_priority'>;
 
 export const ROLE_LABELS: Record<UserRole, string> = {
   admin: 'Admin',
+  super_user: 'Super user',
   manager: 'Manager',
   member: 'Member',
 };
+
+// Everyone above member sees all clients and tasks.
+export const isStaff = (role: UserRole | null | undefined) => !!role && role !== 'member';
+// Who may change a client and add its tasks (mirrors private.can_manage_client in the database).
+export const canManageClient = (me: { id: string; role: UserRole } | null, managerId: string | null) =>
+  me?.role === 'admin' || me?.role === 'super_user' || (me?.role === 'manager' && managerId === me.id);
 
 export interface NavItem {
   label: string;
@@ -178,7 +185,7 @@ export const EMAIL_NOTIFICATION_TYPES = [
 ] as const;
 
 // Alert pop-ups a person can switch off (Account; an admin also in Admin > Users). `managers`: only admins
-// and managers receive that type, so members don't see its switch. Unlisted types always pop up.
+// (super users too) and managers receive that type, so members don't see its switch. Unlisted types always pop up.
 export const POPUP_TYPES: { type: string; label: string; managers?: boolean }[] = [
   { type: 'task_assigned', label: 'Task assigned to me' },
   { type: 'due_today', label: 'Tasks due today' },

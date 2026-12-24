@@ -18,55 +18,55 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'My Tasks',
     to: '/my-tasks',
     icon: CheckSquare,
-    roles: ['admin', 'manager', 'member'],
+    roles: ['admin', 'super_user', 'manager', 'member'],
   },
   {
     label: 'All Tasks',
     to: '/all-tasks',
     icon: ListChecks,
-    roles: ['admin'],
+    roles: ['admin', 'super_user'],
   },
   {
     label: 'Board',
     to: '/board',
     icon: LayoutGrid,
-    roles: ['admin', 'manager'],
+    roles: ['admin', 'super_user', 'manager'],
   },
   {
     label: 'My Team',
     to: '/team',
     icon: UsersRound,
-    roles: ['admin', 'manager'],
+    roles: ['admin', 'super_user', 'manager'],
   },
   {
     label: 'Clients',
     to: '/clients',
     icon: Users,
-    roles: ['admin', 'manager', 'member'],
+    roles: ['admin', 'super_user', 'manager', 'member'],
   },
   {
     label: 'Chat',
     to: '/chat',
     icon: MessagesSquare,
-    roles: ['admin', 'manager', 'member'],
+    roles: ['admin', 'super_user', 'manager', 'member'],
   },
   {
     label: 'Request support',
     to: '/requests',
     icon: LifeBuoy,
-    roles: ['admin', 'manager', 'member'],
+    roles: ['admin', 'super_user', 'manager', 'member'],
   },
   {
     label: 'Alerts',
     to: '/notifications',
     icon: Bell,
-    roles: ['admin', 'manager', 'member'],
+    roles: ['admin', 'super_user', 'manager', 'member'],
   },
   {
     label: 'Reports',
     to: '/reports',
     icon: BarChart3,
-    roles: ['admin', 'manager'],
+    roles: ['admin', 'super_user', 'manager'],
   },
   {
     label: 'Admin',
@@ -78,7 +78,7 @@ export const NAV_ITEMS: NavItem[] = [
 ];
 
 // Phones and tablets: four screens in the bottom bar; everything else the role can open sits under "More".
-const ACCOUNT_ITEM: NavItem = { label: 'My account', to: '/account', icon: CircleUser, roles: ['admin', 'manager', 'member'] };
+const ACCOUNT_ITEM: NavItem = { label: 'My account', to: '/account', icon: CircleUser, roles: ['admin', 'super_user', 'manager', 'member'] };
 
 export function mobileNavFor(role: UserRole | null): { bar: NavItem[]; more: NavItem[] } {
   const all = navItemsForRole(role);

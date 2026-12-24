@@ -4,7 +4,7 @@ import { queryKeys } from '@/lib/query-keys';
 import { daysFromToday } from '@/lib/dates';
 import { useAuth, type Profile } from '@/hooks/useAuth';
 import type { Tables } from '@/types/database';
-import { CLOSED_FILTER, CLOSED_STATUSES, isClosed, type TaskStatus } from '@/lib/constants';
+import { CLOSED_FILTER, CLOSED_STATUSES, isClosed, isStaff, type TaskStatus } from '@/lib/constants';
 
 export const TASK_SELECT =
   '*, client:clients(id, name, manager_id), stage:client_stages(id, name, position, is_post_launch), ' +
@@ -22,7 +22,7 @@ export type Task = Tables<'tasks'> & {
 // ---------------------------------------------------------------------------
 export function canManageTask(task: Task, me: Profile | null): boolean {
   if (!me) return false;
-  if (me.role === 'admin') return true;
+  if (me.role === 'admin' || me.role === 'super_user') return true;
   if (me.role !== 'manager') return false;
   return task.client?.manager_id === me.id || task.assignee?.reports_to === me.id || !task.client_id;
 }
@@ -111,13 +111,12 @@ export function useMyClosedTasks(days: number | null, enabled = true) {
   });
 }
 
-// Tasks waiting for my approval: client I manage, member who reports to me, or (admin) all.
+// Tasks waiting for my approval: client I manage, member who reports to me, or (admin, super user) all.
 export function useReviewQueue() {
   const { profile } = useAuth();
-  const isStaff = profile?.role === 'admin' || profile?.role === 'manager';
   return useQuery({
     queryKey: [...queryKeys.tasks, 'review-queue', profile?.id],
-    enabled: !!profile && isStaff,
+    enabled: isStaff(profile?.role),
     queryFn: async () => {
       const { data, error } = await supabase
         .from('tasks')

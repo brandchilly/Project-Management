@@ -9,7 +9,7 @@ const corsHeaders = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-const ROLES = ['admin', 'manager', 'member'] as const;
+const ROLES = ['admin', 'super_user', 'manager', 'member'] as const;
 type Role = (typeof ROLES)[number];
 
 interface UserFields {
@@ -83,12 +83,12 @@ Deno.serve(async (req) => {
     return fail('Invalid JSON');
   }
 
-  // Reporting manager must be an active manager/admin.
+  // Reporting manager must be an active manager, super user or admin.
   async function checkManager(id: string | null | undefined) {
     if (!id) return null;
     const { data } = await admin.from('profiles').select('role, is_active').eq('id', id).single();
-    if (!data || !data.is_active || !['admin', 'manager'].includes(data.role)) {
-      return 'Reporting manager must be an active manager or admin';
+    if (!data || !data.is_active || !['admin', 'super_user', 'manager'].includes(data.role)) {
+      return 'Reporting manager must be an active manager, super user or admin';
     }
     return null;
   }

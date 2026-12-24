@@ -5,7 +5,7 @@ import { Separator } from '@/components/ui/Separator';
 import { Avatar, AvatarFallback } from '@/components/ui/Avatar';
 import { navItemsForRole } from '@/components/nav-config';
 import { cn } from '@/lib/cn';
-import type { UserRole } from '@/lib/constants';
+import { ROLE_LABELS, type UserRole } from '@/lib/constants';
 
 interface SidebarProps {
   role: UserRole | null;
@@ -103,7 +103,7 @@ export function Sidebar({
             </Avatar>
             <div className={cn('min-w-0 flex-1', SHOW)}>
               <p className="truncate text-sm font-medium text-white">{userName}</p>
-              <p className="text-xs capitalize text-graphite-400">{role}</p>
+              <p className="text-xs text-graphite-400">{role && ROLE_LABELS[role]}</p>
             </div>
           </NavLink>
           <button

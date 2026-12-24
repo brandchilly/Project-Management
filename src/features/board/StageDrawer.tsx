@@ -7,6 +7,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
 import { queryKeys } from '@/lib/query-keys';
 import { formatDate } from '@/lib/dates';
+import { canManageClient } from '@/lib/constants';
 import type { ClientRow } from '@/features/clients/api';
 import { TASK_SELECT, type Task } from '@/features/tasks/api';
 import { TaskRow } from '@/features/tasks/TaskRow';
@@ -18,7 +19,7 @@ export function StageDrawer({ client, cell, onClose }: { client: ClientRow; cell
   const { profile } = useAuth();
   const { openTask } = useTaskDrawer();
   const [adding, setAdding] = useState(false);
-  const canAdd = profile?.role === 'admin' || (profile?.role === 'manager' && client.manager_id === profile.id);
+  const canAdd = canManageClient(profile, client.manager_id);
 
   const tasks = useQuery({
     queryKey: [...queryKeys.tasks, 'stage', cell.stage_id],

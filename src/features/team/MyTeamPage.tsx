@@ -41,14 +41,14 @@ export function MyTeamPage() {
   const departments = useDepartments();
   const jobRoles = useProfileJobRoles();
   const message = useStartDirectChat();
-  const [scope, setScope] = useState<'reports' | 'everyone'>('reports');
+  const [scope, setScope] = useState<'reports' | 'everyone'>(profile?.role === 'super_user' ? 'everyone' : 'reports');
   const [search, setSearch] = useState('');
   const [department, setDepartment] = useState(ALL);
   const [sort, setSort] = useState<Sort>('attention');
   const [selected, setSelected] = useState<string | null>(null);
   // undefined = closed; otherwise the preset assignee (null for none).
   const [assignTo, setAssignTo] = useState<string | null | undefined>(undefined);
-  const isAdmin = profile?.role === 'admin';
+  const seesEveryone = profile?.role === 'admin' || profile?.role === 'super_user';
 
   const team = useMemo(
     () =>
@@ -184,7 +184,7 @@ export function MyTeamPage() {
         }
       />
 
-      {isAdmin && (
+      {seesEveryone && (
         <FilterTabs
           className="mb-4"
           value={scope}

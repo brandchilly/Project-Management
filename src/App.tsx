@@ -103,7 +103,7 @@ function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-const MANAGERS = ['admin', 'manager'] as const;
+const MANAGERS = ['admin', 'super_user', 'manager'] as const;
 const ADMINS = ['admin'] as const;
 
 function AppRoutes() {
@@ -130,7 +130,7 @@ function AppRoutes() {
         >
           <Route index element={<Navigate to={homePathFor()} replace />} />
           <Route path="/my-tasks" element={<Screen><MyTasksPage /></Screen>} />
-          <Route path="/all-tasks" element={admins(<Screen><AllTasksPage /></Screen>)} />
+          <Route path="/all-tasks" element={<RequireRole roles={['admin', 'super_user']}><Screen><AllTasksPage /></Screen></RequireRole>} />
           <Route path="/board" element={managers(<Screen><BoardPage /></Screen>)} />
           <Route path="/team" element={managers(<Screen><MyTeamPage /></Screen>)} />
           <Route path="/clients" element={<Screen><ClientsPage /></Screen>} />

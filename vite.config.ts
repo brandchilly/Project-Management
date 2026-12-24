@@ -40,10 +40,30 @@ export default defineConfig({
         // App shell only. Data always comes live from Supabase.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webp}'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
-        navigateFallbackDenylist: [/^\/functions\//],
+        // Opening the app asks the server for the page, so a release shows at once; the saved copy is only for
+        // when the server can't be reached (saved-copy-first kept people on the old version after a release).
+        directoryIndex: null,
+        navigateFallback: null,
         // Alert pop-ups: push and click handlers (public/push-sw.js).
         importScripts: ['push-sw.js'],
         runtimeCaching: [
+          {
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkOnly',
+            options: {
+              precacheFallback: { fallbackURL: 'index.html' },
+              plugins: [
+                {
+                  // GitHub Pages lets browsers keep the page for 10 minutes: always ask.
+                  requestWillFetch: async ({ request }) => new Request(request, { cache: 'no-cache' }),
+                  fetchDidSucceed: async ({ response }) => {
+                    if (response.status >= 400) throw new Error('page ' + response.status);
+                    return response;
+                  },
+                },
+              ],
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',
